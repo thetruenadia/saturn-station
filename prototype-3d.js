@@ -15,7 +15,7 @@ import { applyArtDirection } from './station-art.js?v=etna1';
 
 import {createMakerOpening} from './maker-opening.js?v=story1';
 import {createWorkshopSystem} from './workshop-system.js?v=box3';
-import {createGeneratorHall} from './generator-hall.js?v=1';
+import {createGeneratorHall} from './generator-hall.js?v=2';
 
 let opening,mainMenu,observation,roomStory,generatorHall;let hallActive=false,tutorialWalked=false,tutorialLooked=false;
 let menuLaunch=null;try{menuLaunch=consumeLaunch(sessionStorage)}catch{}

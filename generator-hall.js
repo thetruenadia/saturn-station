@@ -189,8 +189,10 @@ export function createGeneratorHall({THREE,scene,interactables}) {
   for(const x of [-1.8,1.8])box(entry,.2,5.25,.62,rust,x,2.62,0);
   const returnAnchor=new THREE.Object3D();returnAnchor.position.set(0,0,19);root.add(returnAnchor);
   const exitAnchor=new THREE.Object3D();exitAnchor.position.set(-39,0,-50);root.add(exitAnchor);
-  const returnTarget={userData:{name:'B-7 RETURN HATCH',x:11.4,z:-15,y:1.65,area:'generator04'}};
-  const endTarget={userData:{name:'GENERATOR 04 LOWER GALLERY GATE',x:11.4+34,z:-34-64,y:-30.2,area:'generator04'}};
+  // Interaction targets must be real Object3Ds: the click-to-select raycast walks every entry in interactables.
+  const target=userData=>{const o=new THREE.Object3D();o.name=userData.name;o.userData=userData;return o};
+  const returnTarget=target({name:'B-7 RETURN HATCH',x:11.4,z:-15,y:1.65,area:'generator04'});
+  const endTarget=target({name:'GENERATOR 04 LOWER GALLERY GATE',x:11.4+34,z:-34-64,y:-30.2,area:'generator04'});
   interactables.push(returnTarget,endTarget);
   const glowLight=new THREE.PointLight(0x879c7d,7,19);glowLight.position.set(0,4,16);root.add(glowLight);
   const lamps=[];
