@@ -2,9 +2,9 @@ import {createBackgroundMusic} from './background-music.js?v=menu-music3';
 import {ROOM_LAYOUT,OBSERVATION_PORT} from './room-layout.js?v=window3';
 import {installRoomStory} from './room-story.js?v=matte2';
 import {createObservationView} from './observation-view.js?v=window3';
-import {openingDirective,createControlGuide} from './opening-guidance.js?v=box2';
+import {openingDirective,createControlGuide} from './opening-guidance.js?v=claw1';
 import {createAccessProbe} from './access-probe.js?v=polish1';
-import {SERVICE_POSITION} from './workshop-rules.js?v=polish1';
+import {SERVICE_POSITION,CLAW_HANDLING} from './workshop-rules.js?v=claw1';
 import {createMainMenu} from './main-menu.js?v=pallas1';
 import {consumeLaunch} from './menu-saves.js?v=menu1';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -14,7 +14,7 @@ import {installReferenceAssets} from './reference-assets.js?v=window3';
 import { applyArtDirection } from './station-art.js?v=etna1';
 
 import {createMakerOpening} from './maker-opening.js?v=story1';
-import {createWorkshopSystem} from './workshop-system.js?v=box3';
+import {createWorkshopSystem} from './workshop-system.js?v=claw1';
 import {createGeneratorHall} from './generator-hall.js?v=2';
 
 let opening,mainMenu,observation,roomStory,generatorHall;let hallActive=false,tutorialWalked=false,tutorialLooked=false;
@@ -609,7 +609,10 @@ function itemIcon(type){
  if(type==='arm')return base+'<g transform="rotate(-20 48 36)" stroke="#1c211d" stroke-width="3"><rect x="34" y="3" width="29" height="17" rx="5" fill="#84917d"/><circle cx="49" cy="21" r="9" fill="#7a8176"/><rect x="40" y="26" width="19" height="25" rx="4" fill="#a0ab8a"/><path d="M40 30h19M40 40h19" stroke="#222"/><circle cx="49" cy="52" r="7" fill="#838b80"/><path d="M43 57v12m12-12v12" stroke="#c1c6b9" stroke-width="6"/></g></svg>';
  return base+'<g stroke="#293233" stroke-width="2"><rect x="16" y="17" width="64" height="39" rx="5" fill="#b89948"/><path d="M21 20h54v14H21Z" fill="#d1a36a"/><path d="M26 20v14m7-14v14m7-14v14m7-14v14m7-14v14m7-14v14m7-14v14" stroke="#a75f32" stroke-width="4"/><path d="M15 14v46m66-46v46M15 15h66M15 58h66" stroke="#283230" stroke-width="7"/><rect x="26" y="39" width="44" height="10" fill="#263b33"/><path d="M30 42h31m-31 4h22" stroke="#d3c9a6" stroke-width="1"/><circle cx="19" cy="19" r="1" fill="#d8d6bd"/><circle cx="77" cy="54" r="1" fill="#d8d6bd"/></g></svg>';
 }
-function updateInventory(){
+// The industrial claw replaces the left gripper (and the probe mounted on it) while fitted.
+let clawShown=null;
+function syncClawMount(){const fitted=!!workshop.clawFitted;if(fitted===clawShown)return;clawShown=fitted;originalArm.visible=!fitted;mountedArm.visible=fitted||(hasArm&&armEquipped);const label=document.querySelector('#arm-hot')?.parentElement?.querySelector('small');if(label)label.textContent=fitted?'CLAW':'GRIPPER'}
+function updateInventory(){clawShown=null;
  mountedArm.visible=hasArm&&armEquipped;
  previewMountedArm.visible=hasArm&&armEquipped;
  previewRobot.getObjectByName('door-access-probe').visible=workshop.hasProbe;doorAccessProbe.visible=workshop.hasProbe;
@@ -690,7 +693,7 @@ else if(id==='MAINTENANCE NOTE'){notify('PERSONAL NOTE · STATION ACCESS REQUIRE
 else if(id==='LOCK-SERVICE MANIPULATOR'){notify('PART REPLACEMENT REQUIRES A SERVICE BAY')}
 else if(id==='SEALED SERVICE CASE'){if(!caseOpen){caseOpen=true;lidPivot.rotation.x=-1.35;cell.visible=true;say('SERVICE CASE RELEASED.');task.textContent='Recover the portable power cell from the open case.';notify('LOCK RELEASED')}else if(!caseCellTaken){caseCellTaken=true;setCellCount(cellCount+1);cell.visible=false;say('PORTABLE POWER CELL RECOVERED.');task.textContent='Use the power cell to restore internal charge.';updateInventory();notify('POWER CELL ACQUIRED')}}
 else if(id==='AUXILIARY POWER DISTRIBUTION'){setStationPower(true);say('GENERATOR SWITCH ENGAGED. TERMINAL POWER AVAILABLE.');task.textContent='Access the powered terminal.';notify('GENERATOR ONLINE')}
-else if(id==='CONTROL TERMINAL'){if(!powerOn){notify('TERMINAL OFFLINE');return}showTerminal()}else if(id==='MAINTENANCE EXIT'){if(doorOpen)enterGeneratorHall();else if(!workshop.hasProbe)notify(workshop.hasCraftedProbe?'PROBE IN INVENTORY · INSTALL IT AT THE MAINTENANCE STATION FIRST':'DOOR SOCKET REQUIRES ACCESS PROBE');else if(!powerOn)notify('RESTORE POWER FIRST');else{doorOpening=true;hatch.userData.openStarted=performance.now();notify('ACCESS PROBE ENGAGED · DOOR UNLOCKING');saveProgress()}}
+else if(id==='CONTROL TERMINAL'){if(!powerOn){notify('TERMINAL OFFLINE');return}showTerminal()}else if(id==='MAINTENANCE EXIT'){if(doorOpen)enterGeneratorHall();else if(workshop.clawFitted){if(!powerOn)notify('RESTORE POWER FIRST');else if(charge<CLAW_HANDLING.forceCost)notify('INSUFFICIENT CHARGE TO FORCE THE DOOR · '+CLAW_HANDLING.forceCost+'% REQUIRED');else{charge-=CLAW_HANDLING.forceCost;updateCharge();doorOpening=true;hatch.userData.openStarted=performance.now();notify('INDUSTRIAL CLAW FORCING THE DOOR · −'+CLAW_HANDLING.forceCost+'% CHARGE');saveProgress()}}else if(!workshop.hasProbe)notify(workshop.hasCraftedProbe?'PROBE IN INVENTORY · INSTALL IT AT THE MAINTENANCE STATION FIRST':'DOOR SOCKET REQUIRES ACCESS PROBE');else if(!powerOn)notify('RESTORE POWER FIRST');else{doorOpening=true;hatch.userData.openStarted=performance.now();notify('ACCESS PROBE ENGAGED · DOOR UNLOCKING');saveProgress()}}
 }
 // Nearby item readout and small projected E key above interactable objects.
 const nearbyPanel=document.querySelector('#nearby-panel');
@@ -932,7 +935,7 @@ function interactionHint(o){
  if(o.userData.workshopType==='bench')return 'OPEN WORKSHOP';
  if(o.userData.workshopType==='shard')return 'RECOVER SPEC SHARD';
  if(o.userData.workshopType==='loose'||o.userData.workshopType==='locker-loot')return 'RECOVER ITEM';
-  if(o.userData.workshopType==='broken-claw')return 'DISMANTLE BROKEN CLAW';
+  if(o.userData.workshopType==='broken-claw')return 'EXAMINE BROKEN CLAW';
  const id=o.userData.name;
  if(id==='MAINTENANCE NOTE')return 'READ MAINTENANCE NOTE';
  if(id==='LOCK-SERVICE MANIPULATOR')return 'BODY PART · SERVICE BAY REQUIRED';
@@ -1114,12 +1117,12 @@ function moveRobot(dx,dz){
  if(canOccupy(robot.position.x+dx,robot.position.z)){robot.position.x+=dx;if(hallActive)robot.position.y=generatorHall.worldFloor(robot.position.x,robot.position.z,robot.position.y)}
  if(canOccupy(robot.position.x,robot.position.z+dz)){robot.position.z+=dz;if(hallActive)robot.position.y=generatorHall.worldFloor(robot.position.x,robot.position.z,robot.position.y)}
 }
-function animate(){requestAnimationFrame(animate);const elapsed=clock.getDelta();const dt=Math.min(elapsed,.04);if(mainMenu?.active){observation?.update(0);return;}if(observation?.active){controls.enabled=false;observation.update(dt);renderer.render(scene,observation.approachCamera);return;}referenceAssets.update(paused||ended||workshop.isOpen?0:dt,powerOn,reducedMotion,!!pickup&&pickup.time>.53);if(opening?.active){controls.enabled=false;if(!paused)opening.update(elapsed);renderer.render(scene,opening.camera);return;}controls.enabled=!firstPerson&&!inventory.classList.contains('open')&&!workshop.isOpen&&!paused&&!devConsole.classList.contains('open')&&!terminalOpen;// Keep MU-1 in view instead of orbiting the empty centre of the expanded chamber.
+function animate(){requestAnimationFrame(animate);syncClawMount();const elapsed=clock.getDelta();const dt=Math.min(elapsed,.04);if(mainMenu?.active){observation?.update(0);return;}if(observation?.active){controls.enabled=false;observation.update(dt);renderer.render(scene,observation.approachCamera);return;}referenceAssets.update(paused||ended||workshop.isOpen?0:dt,powerOn,reducedMotion,!!pickup&&pickup.time>.53);if(opening?.active){controls.enabled=false;if(!paused)opening.update(elapsed);renderer.render(scene,opening.camera);return;}controls.enabled=!firstPerson&&!inventory.classList.contains('open')&&!workshop.isOpen&&!paused&&!devConsole.classList.contains('open')&&!terminalOpen;// Keep MU-1 in view instead of orbiting the empty centre of the expanded chamber.
 const desiredFocus=workshop.isOpen?new THREE.Vector3(-5.3,1.3,2.2):new THREE.Vector3(robot.position.x,robot.position.y+1.25,robot.position.z+(hallActive?-5:0));
 const followDelta=desiredFocus.sub(controls.target).multiplyScalar(1-Math.exp(-dt*4));
 controls.target.add(followDelta);camera.position.add(followDelta);
 controls.update();if(inventory.classList.contains('open')){renderInventoryPreview();renderItemInspection(dt)}if(!paused&&!ended&&!terminalOpen&&!inventory.classList.contains('open')&&!devConsole.classList.contains('open')){let mx=(keys.d?1:0)-(keys.a?1:0),mz=(keys.s?1:0)-(keys.w?1:0);if(firstPerson){const f=-mz,r=mx;mx=Math.sin(lookHeading)*f+Math.cos(lookHeading)*r;mz=Math.cos(lookHeading)*f-Math.sin(lookHeading)*r;}const len=Math.hypot(mx,mz);const wantsMove=len>0&&!pickup&&!workshop.isOpen;
-const targetSpeed=wantsMove?2.25*Math.max(.72,1-(workshop.mass()+cellCount*1.8)*.006):0;
+const targetSpeed=wantsMove?2.25*Math.max(.72,1-(workshop.mass()+cellCount*1.8)*.006)*(workshop.clawFitted?CLAW_HANDLING.speed:1):0;
 // Inertial acceleration and braking make the chassis feel mechanically heavy.
 gaitVelocity=THREE.MathUtils.damp(gaitVelocity,targetSpeed,wantsMove?6.2:8.5,dt);
 gaitWeight=THREE.MathUtils.damp(gaitWeight,wantsMove?1:0,wantsMove?3.0:5.0,dt);
@@ -1150,7 +1153,7 @@ body.position.y=THREE.MathUtils.damp(body.position.y,chassisY,8,dt);
 body.rotation.z=THREE.MathUtils.damp(body.rotation.z,chassisRoll,7,dt);
 body.rotation.x=THREE.MathUtils.damp(body.rotation.x,chassisPitch,7,dt);
 }
-if(!paused&&!ended&&!workshop.isOpen&&!godMode&&charge>0){charge=Math.max(0,charge-dt*.1);updateCharge();if(charge===0){notify('POWER DEPLETED');triggerDeath()}}
+if(!paused&&!ended&&!workshop.isOpen&&!godMode&&charge>0){charge=Math.max(0,charge-dt*.1*(workshop.clawFitted?CLAW_HANDLING.drain:1));updateCharge();if(charge===0){notify('POWER DEPLETED');triggerDeath()}}
 generatorHall?.update(dt,hallActive);
 if(doorOpening&&!doorOpen){const t=Math.min(1,(performance.now()-hatch.userData.openStarted)/1150);leftLeaf.position.x=-1.85*t;rightLeaf.position.x=1.85*t;if(t>=1){doorOpening=false;doorOpen=true;updateTerminalStatus();task.textContent='Exit door open. Terminal remains available.';notify('DOOR OPEN')}}
 if(firstPerson){firstPersonCamera.position.set(robot.position.x,robot.position.y+2.15,robot.position.z);firstPersonCamera.lookAt(robot.position.x+Math.sin(lookHeading)*Math.cos(lookPitch),robot.position.y+2.15+Math.sin(lookPitch),robot.position.z+Math.cos(lookHeading)*Math.cos(lookPitch));}
