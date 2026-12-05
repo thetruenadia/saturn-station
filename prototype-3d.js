@@ -14,7 +14,7 @@ import {createTerminalBrowser,createDemoEnding} from './terminal-browser.js?v=pa
 import {installReferenceAssets} from './reference-assets.js?v=window3';
 import { applyArtDirection } from './station-art.js?v=etna1';
 
-import {createMakerOpening} from './maker-opening.js?v=story1';
+import {createMakerOpening} from './maker-opening.js?v=model1';
 import {createWorkshopSystem} from './workshop-system.js?v=box3';
 import {createGeneratorHall} from './generator-hall.js?v=2';
 
