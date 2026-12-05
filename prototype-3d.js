@@ -13,7 +13,7 @@ import {createTerminalBrowser,createDemoEnding} from './terminal-browser.js?v=pa
 import {installReferenceAssets} from './reference-assets.js?v=window3';
 import { applyArtDirection } from './station-art.js?v=etna1';
 
-import {createMakerOpening} from './maker-opening.js?v=maker3';
+import {createMakerOpening} from './maker-opening.js?v=maker4';
 import {createLookRenderer,LOOKS,normaliseLook} from './visual-look.js?v=look1';
 import {createWorkshopSystem} from './workshop-system.js?v=claw1';
 import {createGeneratorHall} from './generator-hall.js?v=2';
