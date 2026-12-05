@@ -7,12 +7,9 @@ export const CONTROL_STEPS=[
 ];
 export function openingDirective(s){
  if(!s.powerOn)return 'Restore auxiliary power. Walk to the power control cabinet and press E.';
- if(s.clawFitted)return s.doorOpen?'Exit open. Approach the door and press E to finish the demo.':'Industrial Claw fitted. Approach the exit door and press E to force it (costs 15% charge).';
- if(s.clawRepaired)return 'Claw repaired. At the powered maintenance station, fit it to the manipulator mount, or strip it for parts instead.';
- if(s.clawRecovered&&!s.probeCrafted&&!s.hasProbe)return 'Claw recovered. Repair it at the powered maintenance station (servo motor + wiring loom), or strip it there for probe parts.';
  if(s.hasProbe)return s.doorOpen?'Exit open. Approach the door and press E to finish the demo.':'Access Probe installed. Approach the exit door and press E at its socket.';
  if(s.probeCrafted)return 'Probe fabricated. At the maintenance station, place it in the wrist modification slot and confirm installation.';
- if(s.specUnlocked){if(!s.salvagedClaw&&!s.clawRecovered)return 'Approach the broken Industrial Claw and press E. Strip it for probe parts, or recover it whole to repair and fit.';if(!s.recipeReady)return 'Collect the missing components. Check owned / required counts at the maintenance arm (C nearby).';return 'Parts ready. Approach the maintenance arm and press E. Drag the parts into the fabrication box, then fabricate the probe.';}
+ if(s.specUnlocked){if(!s.salvagedClaw)return 'Recover crafting parts. Approach the broken Industrial Claw and press E to dismantle it.';if(!s.recipeReady)return 'Collect the missing components. Check owned / required counts at the maintenance arm (C nearby).';return 'Parts ready. Approach the maintenance arm and press E. Drag the parts into the fabrication box, then fabricate the probe.';}
  if(s.specReleased)return 'Specification exported. Close the terminal and collect the shard beside it with E.';
  if(!s.hasNote)return 'Find station access information. Explore, collect items with E and inspect them in inventory (I).';
  if(!s.terminalBooted)return 'Inspect the worker ID card (I). Use its handwritten password at the powered terminal.';

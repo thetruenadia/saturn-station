@@ -102,7 +102,6 @@
 #game-settings small{font-size:9px;color:#9aa98f}
 #game-settings label{display:flex;justify-content:space-between;letter-spacing:.12em;margin-top:24px}
 #game-settings output{color:#e8cb89}
-#game-settings select{display:block;width:100%;margin:12px 0;padding:8px;background:#151a16;color:#e8dcb5;border:1px solid #6d6a52;font:inherit;letter-spacing:.08em}
 #game-settings input[type=range]{display:block;box-sizing:border-box;width:100%;margin:14px 0;accent-color:#d4bd7b;cursor:pointer;min-height:26px}
 #game-settings p{font-size:10px;color:#a5b39a;margin-bottom:26px}
 #game-settings button{background:#293c2b;border:1px solid #8c9c7a;color:#e4dec2;padding:8px 13px;font:11px monospace;cursor:pointer}

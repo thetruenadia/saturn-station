@@ -2,9 +2,9 @@ import {createBackgroundMusic} from './background-music.js?v=menu-music3';
 import {ROOM_LAYOUT,OBSERVATION_PORT} from './room-layout.js?v=window3';
 import {installRoomStory} from './room-story.js?v=matte2';
 import {createObservationView} from './observation-view.js?v=window3';
-import {openingDirective,createControlGuide} from './opening-guidance.js?v=claw1';
+import {openingDirective,createControlGuide} from './opening-guidance.js?v=box2';
 import {createAccessProbe} from './access-probe.js?v=polish1';
-import {SERVICE_POSITION,CLAW_HANDLING} from './workshop-rules.js?v=claw1';
+import {SERVICE_POSITION} from './workshop-rules.js?v=polish1';
 import {createMainMenu} from './main-menu.js?v=pallas1';
 import {consumeLaunch} from './menu-saves.js?v=menu1';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -13,9 +13,8 @@ import {createTerminalBrowser,createDemoEnding} from './terminal-browser.js?v=pa
 import {installReferenceAssets} from './reference-assets.js?v=window3';
 import { applyArtDirection } from './station-art.js?v=etna1';
 
-import {createMakerOpening} from './maker-opening.js?v=maker4';
-import {createLookRenderer,LOOKS,normaliseLook} from './visual-look.js?v=look1';
-import {createWorkshopSystem} from './workshop-system.js?v=claw1';
+import {createMakerOpening} from './maker-opening.js?v=story1';
+import {createWorkshopSystem} from './workshop-system.js?v=box3';
 import {createGeneratorHall} from './generator-hall.js?v=2';
 
 let opening,mainMenu,observation,roomStory,generatorHall;let hallActive=false,tutorialWalked=false,tutorialLooked=false;
@@ -33,7 +32,6 @@ const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
-const lookRenderer=createLookRenderer(THREE,renderer);
 viewport.appendChild(renderer.domElement);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.07;controls.enablePan=false;
@@ -343,177 +341,197 @@ function wedge(parent,name,rings,material){
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex(indices);geo.computeVertexNormals();
  const obj=new THREE.Mesh(geo,material);obj.name=name;obj.castShadow=true;obj.receiveShadow=true;parent.add(obj);return obj;
 }
-// MU-1, rebuilt from the 7 Nov 2026 3D model screenshots (Concept_Art/Screenshot 2026-11-07 *.png):
-// an elongated sage chassis riding high on an exposed tubular frame, two outboard hip motor pods,
-// forward-kneed legs with flat armour plates, and two slender manipulator arms hung under the nose.
-// Front is +Z. Reading of front/back from the screenshots is an interpretation, recorded in MU1-REDESIGN.md.
+// Sculpted low, elongated body: the front is +Z, rear service boom is -Z.
 const shell=new THREE.Group();shell.position.set(0,2.48,0);body.add(shell);
-// Long coffin-shaped hull: widest behind the middle, tapering to the nose.
-wedge(shell,'Main elongated hull',[
- [-1.02,.40,-.26,.22,0],[-.62,.46,-.30,.30,0],[.18,.47,-.30,.30,0],
- [.74,.42,-.28,.26,0],[1.04,.31,-.22,.17,0],[1.14,.22,-.14,.09,0]
-],sage);
-// Raised sensor slab along the rear spine, overhanging the tail as in the side view.
-wedge(shell,'Rear sensor slab',[
- [-1.44,.33,.20,.50,-.03],[-1.32,.36,.22,.55,-.03],[-.24,.36,.24,.57,-.03],[-.06,.29,.24,.48,-.03]
-],sageLight);
-bodyBox(shell,.52,.17,.02,gunmetal,-.03,.37,-1.446);
-for(let i=0;i<3;i++)bodyBox(shell,.035,.11,.022,stencil,.12+i*.06,.37,-1.457);
-for(const y of [.30,.36,.42])bodyBox(shell,.02,.025,.62,sageDark,.345,y,-.78);
-// T-shaped raised top plate and a recessed glazed inspection window at the nose.
-bodyBox(shell,.34,.035,.66,sageLight,0,.315,.28);
-bodyBox(shell,.66,.035,.18,sageLight,0,.315,-.02);
-const noseWindow=bodyBox(shell,.40,.02,.30,blackGlass,0,.235,.80);noseWindow.rotation.x=.22;
-const noseFrame=bodyBox(shell,.46,.016,.36,gunmetal,0,.228,.80);noseFrame.rotation.x=.22;
-// Belly plate and service seams.
-bodyBox(shell,.78,.03,1.7,sageDark,0,-.305,0);
-bodyBox(shell,.94,.012,.02,gunmetal,0,.08,-.30);
-bodyBox(shell,.02,.18,.012,gunmetal,.47,.0,.42);
-label(shell,'ば',-.03,.37,-1.46,Math.PI,.15);
-label(shell,'の',0,-.06,1.145,0,.085,0xb6b49e);
-// Offset primary optic in the right flank near the nose, deep in a metal collar.
-const optic=new THREE.Group();optic.position.set(.44,-.03,.66);optic.rotation.y=Math.PI/2;shell.add(optic);
-const opticCup=new THREE.Mesh(new THREE.CylinderGeometry(.15,.18,.14,20),jointMetal);opticCup.rotation.x=Math.PI/2;optic.add(opticCup);
-const opticRim=new THREE.Mesh(new THREE.TorusGeometry(.12,.03,10,32),rawSteel);opticRim.position.z=.08;optic.add(opticRim);
-const lens=new THREE.Mesh(new THREE.SphereGeometry(.085,20,16),opticGlass);lens.position.z=.09;optic.add(lens);
-const lensCore=new THREE.Mesh(new THREE.SphereGeometry(.028,12,10),new THREE.MeshBasicMaterial({color:0xffa16b}));lensCore.position.set(-.02,.018,.16);optic.add(lensCore);
-const opticLight=new THREE.PointLight(0xff3217,.45,1.3);opticLight.position.set(.62,2.45,.66);body.add(opticLight);
-// Secondary drum camera clamped to the top-left of the hull.
-const sensor=new THREE.Group();sensor.position.set(-.40,2.98,.40);body.add(sensor);
-bodyBox(sensor,.08,.16,.12,gunmetal,.08,-.10,0);
-const drum=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.22,20),jointMetal);drum.rotation.x=Math.PI/2;drum.castShadow=true;sensor.add(drum);
-const drumRim=new THREE.Mesh(new THREE.TorusGeometry(.11,.02,8,24),rawSteel);drumRim.position.z=.115;sensor.add(drumRim);
-const sensorLens=new THREE.Mesh(new THREE.SphereGeometry(.06,14,12),blackGlass);sensorLens.position.set(0,0,.11);sensor.add(sensorLens);
-// Flush service hatch on the top plate.
-const service=new THREE.Group();service.position.set(0,2.81,.28);body.add(service);
-bodyBox(service,.26,.02,.3,gunmetal,0,0,0);
-for(const x of [-.1,.1])cylX(service,.016,.035,rawSteel,x,.02,-.11);
-
-// Exposed tubular undercarriage: hull hangs from it, hips and arms bolt to it.
-bodyBox(body,.26,.34,.5,jointMetal,0,2.0,-.02);
-bodyBox(body,.18,.12,.36,rawSteel,0,1.8,-.02);
-cylX(body,.065,1.02,rawSteel,0,1.88,0);
-for(const side of [-1,1]){
- for(const z of [-.48,.48])rodBetween(body,[side*.32,2.18,z],[side*.36,1.94,z*.22],.032,gunmetal);
- rodBetween(body,[side*.36,1.94,.1],[side*.36,1.94,-.1],.04,gunmetal);
- // Hip motor drum, then the large rounded outboard pod that carries the thigh.
- cylX(body,.2,.2,jointMetal,side*.41,1.88,0);
- cylX(body,.155,.24,gunmetal,side*.44,1.88,0);
- const pod=bodyBox(body,.24,.46,.5,sage,side*.66,1.9,-.02);
- bodyBox(body,.25,.36,.06,sageDark,side*.66,1.86,.25);
- bodyBox(body,.25,.08,.4,sageLight,side*.66,2.14,-.02);
- for(const z of [-.12,.1])cylinder(body,.035,.035,.14,gunmetal,side*.66,2.24,z);
- bodyBox(body,.012,.3,.36,gunmetal,side*.785,1.9,-.02);
- hazardMark(body,side*.786,1.92,-.02,side*Math.PI/2);
- // Ribbed feed hose from hull to pod.
- tube(body,[[side*.3,2.2,-.3],[side*.46,2.1,-.36],[side*.6,2.02,-.3]],.022,rubber,16);
-}
-// Coiled conduits drop from the belly to the spine block.
-for(const x of [-.12,.12]){
- tube(body,[[x,2.18,.34],[x*1.4,2.06,.38],[x*1.2,1.96,.24],[x*.6,1.9,.12]],.032,rubber,20);
- for(let j=0;j<6;j++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.034,.009,6,12),gunmetal);ring.position.set(x*1.3,2.12-j*.035,.36-j*.02);ring.rotation.x=Math.PI/2;body.add(ring)}
-}
-// Front bow brace and the hanging chest shield with its two-slit marking.
-tube(body,[[-.36,1.96,.18],[0,1.84,.36],[.36,1.96,.18]],.03,gunmetal,20);
-{
- const s=new THREE.Shape();s.moveTo(-.15,.13);s.lineTo(.15,.13);s.lineTo(.15,-.06);s.lineTo(0,-.18);s.lineTo(-.15,-.06);s.closePath();
- const plate=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.035,bevelEnabled:false}),sage);plate.position.set(0,1.74,.38);plate.rotation.x=-.12;plate.castShadow=true;body.add(plate);
- for(const side of [-1,1]){const slit=bodyBox(body,.05,.012,.01,jointMetal,side*.05,1.76,.425);slit.rotation.z=side*.5}
- rodBetween(body,[0,1.86,.36],[0,1.84,.38],.02,rawSteel);
-}
-
-// Two slender manipulator arms hung from the frame under the nose.
-// Their pickup and reach animation rotates the shoulder group (x) and the forearm group (z).
-function slenderArm(parent,side,paint){
- const root=new THREE.Group();parent.add(root);
- cylX(root,.08,.16,jointMetal,0,0,0);
- const upper=new THREE.Group();root.add(upper);
- const elbow=[side*.04,-.6,.34];
- beam(upper,[0,-.02,0],elbow,.07,.09,gunmetal);
- beam(upper,[side*.035,-.08,.02],[side*.06,-.48,.26],.05,.16,paint);
- for(const s of [-1,1]){const disc=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.025,16),rawSteel);disc.rotation.z=Math.PI/2;disc.position.set(elbow[0]+s*.055,elbow[1],elbow[2]);root.add(disc)}
- const fore=new THREE.Group();fore.position.set(...elbow);root.add(fore);
- cylX(fore,.05,.1,jointMetal,0,0,0);
- const wrist=[0,-.68,-.04];
- beam(fore,[0,0,0],wrist,.05,.065,gunmetal);
- beam(fore,[0,-.06,.03],[0,-.44,0],.035,.03,paint);
- tube(fore,[[0,.02,-.05],[0,-.3,-.07],[0,-.6,-.06]],.012,rubber,12);
- const hand=new THREE.Group();hand.position.set(...wrist);fore.add(hand);
- bodyBox(hand,.13,.07,.08,jointMetal,0,-.03,0);
- const jaws=[];
- for(const s of [-1,1]){
-  const jaw=new THREE.Group();jaw.position.set(s*.06,-.06,0);hand.add(jaw);
-  bodyBox(jaw,.03,.16,.045,gunmetal,0,-.08,0);
-  const hook=bodyBox(jaw,.03,.07,.045,rawSteel,-s*.02,-.17,0);hook.rotation.z=s*.7;
-  jaws.push({jaw,side:s});
- }
- return {root,upper,fore,hand,jaws};
-}
+// Equipable lock-service arm, anchored to the chassis and initially hidden.
+// MU-1 has one original articulated maintenance arm, even before recovery.
+const originalArm=new THREE.Group();originalArm.name='original-arm';originalArm.position.set(-.94,-.17,.12);shell.add(originalArm);
 const originalDark=mat(0x313731,.84,.45),originalGreen=mat(0x697663,.9,.18);
-// MU-1's own arms: the left keeps the original gripper that carries the access probe.
-const leftRig=slenderArm(shell,-1,originalGreen);
-const originalArm=leftRig.root;originalArm.name='original-arm';originalArm.position.set(-.24,-.38,.5);
-const originalUpper=leftRig.upper,originalFore=leftRig.fore,originalHand=leftRig.hand,originalJaws=leftRig.jaws;
-const rightRig=slenderArm(shell,1,originalGreen);
-const secondArm=rightRig.root;secondArm.name='second-arm';secondArm.position.set(.24,-.38,.5);
-// Standard manipulator retrofit: a short keyed probe fitted to the back of the left wrist.
-const doorAccessProbe=createAccessProbe(THREE);doorAccessProbe.position.set(0,-.02,-.07);doorAccessProbe.scale.setScalar(.72);originalHand.add(doorAccessProbe);
-// Recovered factory manipulator replaces the right slender arm when equipped (geometry from reference-assets.js).
-const mountedArm=new THREE.Group();mountedArm.name='mounted-service-arm';mountedArm.position.set(.26,-.36,.5);shell.add(mountedArm);
+cylinder(originalArm,.2,.2,.32,originalDark,0,0,0,Math.PI/2);
+const originalUpper=box(originalArm,.19,.58,.23,originalGreen,-.13,-.35,0);originalUpper.rotation.z=-.22;
+cylinder(originalArm,.14,.14,.25,originalDark,-.22,-.65,0,Math.PI/2);
+const originalFore=box(originalArm,.17,.55,.18,originalGreen,-.27,-.94,.05);originalFore.rotation.z=.12;
+box(originalArm,.25,.17,.2,originalDark,-.3,-1.24,.06);
+const originalJaws=[];
+for(const side of [-1,1]){const jaw=box(originalArm,.07,.24,.09,originalDark,-.3+side*.1,-1.4,.06);originalJaws.push({jaw,side})}
+// Standard manipulator retrofit: a short keyed probe fitted between its existing fingers.
+const doorAccessProbe=createAccessProbe(THREE);originalArm.add(doorAccessProbe);
+const mountedArm=new THREE.Group();mountedArm.name='mounted-service-arm';mountedArm.position.set(.91,-.13,.33);shell.add(mountedArm);
 const factoryYellow=wornPaint(0xc69a3d,73),factoryBlack=mat(0x222521,.7,.55),factorySteel=mat(0x77796c,.6,.68);
-cylinder(mountedArm,.2,.2,.3,factoryBlack,0,0,0,Math.PI/2);
-const factoryUpper=box(mountedArm,.24,.55,.28,factoryYellow,.1,-.38,.02);factoryUpper.rotation.z=.28;
-const factoryFore=box(mountedArm,.27,.58,.25,factoryYellow,.26,-.98,.1);factoryFore.rotation.z=-.12;
+cylinder(mountedArm,.23,.23,.35,factoryBlack,0,0,0,Math.PI/2);
+box(mountedArm,.31,.18,.31,factoryYellow,0,-.1,0);
+const factoryUpper=box(mountedArm,.26,.55,.3,factoryYellow,.12,-.38,.02);factoryUpper.rotation.z=.28;
+cylinder(mountedArm,.18,.18,.33,factorySteel,.23,-.66,.05,Math.PI/2);
+const factoryFore=box(mountedArm,.3,.58,.27,factoryYellow,.3,-.98,.1);factoryFore.rotation.z=-.12;
+for(let i=0;i<4;i++){const stripe=box(mountedArm,.32,.075,.3,factoryBlack,.3,-.78-i*.13,.1);stripe.rotation.z=-.12}
+box(mountedArm,.38,.2,.31,factoryBlack,.34,-1.33,.13);
+for(const side of [-1,1]){const jaw=box(mountedArm,.085,.33,.12,factorySteel,.34+side*.17,-1.55,.13);jaw.rotation.z=side*.19}
+// Exposed actuator housings and cable runs on both mechanical arms.
+for(const rig of [originalArm,mountedArm]){
+ const colour=rig===originalArm?originalGreen:factoryYellow;
+ for(const y of [-.35,-.92]){cylinder(rig,.11,.11,.11,factorySteel,.2,y,.24,Math.PI/2);cylinder(rig,.06,.06,.13,factoryBlack,.2,y,.33,Math.PI/2)}
+ const cable=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.05,-.1),new THREE.Vector3(-.15,-.5,-.26),new THREE.Vector3(.15,-.9,-.24),new THREE.Vector3(.3,-1.24,-.08)]);
+ rig.add(new THREE.Mesh(new THREE.TubeGeometry(cable,18,.045,8,false),factoryBlack));
+ for(let i=0;i<3;i++)box(rig,.16,.05,.25,colour,.13,-.47-i*.16,.07);
+}
 mountedArm.visible=false;
-// Industrial claw: heavy replacement for the left gripper, fitted at the maintenance station.
-const clawArm=new THREE.Group();clawArm.name='industrial-claw-arm';clawArm.position.set(-.26,-.36,.5);shell.add(clawArm);
-cylX(clawArm,.13,.24,factoryBlack,0,0,0);
-beam(clawArm,[0,-.04,0],[-.04,-.58,.32],.17,.2,factoryYellow);
-for(let i=0;i<3;i++){const band=beam(clawArm,[-.01-i*.008,-.2-i*.11,.11+i*.06],[-.012-i*.008,-.25-i*.11,.14+i*.06],.18,.21,factoryBlack)}
-cylX(clawArm,.09,.22,factorySteel,-.04,-.58,.32);
-beam(clawArm,[-.04,-.58,.32],[-.04,-1.12,.26],.15,.17,factoryYellow);
-bodyBox(clawArm,.3,.12,.26,factoryBlack,-.04,-1.18,.26);
-for(const a of [0,2.1,4.2]){const finger=new THREE.Group();finger.position.set(-.04,-1.22,.26);finger.rotation.y=a;clawArm.add(finger);const f1=bodyBox(finger,.06,.24,.07,factorySteel,0,-.11,.1);f1.rotation.x=.35;const f2=bodyBox(finger,.05,.14,.06,factoryBlack,0,-.27,.09);f2.rotation.x=-.45}
-clawArm.visible=false;
 
-// Forward-kneed legs: flat armour thigh drops forward from the pod, straight shin returns under the hip.
+// Main load-bearing chassis is narrow in height and extended along the travel axis.
+wedge(shell,'Main low-profile cast wedge',[
+ [-1.02,.49,-.23,.26,-.06],[-.77,.58,-.27,.35,-.04],
+ [-.25,.63,-.29,.39,-.02],[.18,.62,-.28,.33,.02],
+ [.60,.55,-.27,.23,.07],[1.03,.45,-.24,.16,.10],
+ [1.18,.34,-.17,.10,.10]
+],sage);
+// Raised rear engine fairing and long, offset left rear service boom.
+wedge(shell,'Raised rear upper fairing',[
+ [-1.08,.40,.10,.33,-.09],[-.84,.48,.12,.47,-.08],
+ [-.38,.49,.15,.48,-.07],[-.11,.38,.13,.40,-.06]
+],sageLight);
+wedge(shell,'Offset left rear service boom',[
+ [-1.42,.18,.15,.34,-.48],[-1.24,.19,.15,.36,-.49],
+ [-.77,.18,.17,.37,-.48],[-.58,.15,.16,.32,-.48]
+],sageLight);
+// Projecting front-right armour has a faceted side, rather than a second box.
+wedge(shell,'Angular front optic cheek',[
+ [-.32,.25,-.23,.30,.42],[.22,.28,-.26,.30,.43],
+ [.70,.25,-.25,.22,.43],[1.11,.18,-.18,.12,.39],
+ [1.24,.12,-.10,.055,.36]
+],sageLight);
+// Opposite cheek is shorter, leaving an intentionally asymmetric silhouette.
+wedge(shell,'Short left front cheek',[
+ [-.29,.14,-.21,.30,-.48],[.22,.17,-.23,.27,-.48],
+ [.69,.13,-.21,.19,-.43],[1.02,.09,-.12,.10,-.39]
+],sage);
+// Dark inset top access panel and thin raised surrounding lip.
+const chassisHatch=bodyBox(shell,.69,.018,.74,gunmetal,.03,.401,.16);
+chassisHatch.rotation.x=-.10;
+const hatchInset=bodyBox(shell,.61,.019,.64,sageDark,.03,.420,.16);
+hatchInset.rotation.x=-.10;
+// Rear mechanical vent and raised service identification panel.
+bodyBox(shell,.60,.15,.21,sageLight,-.48,.30,-1.30);
+bodyBox(shell,.35,.035,.15,gunmetal,.15,.485,-.68);
+for(const side of [-1,1]){
+ for(const z of [-.56,.02,.56,.94]){
+  cylX(shell,.017,.018,rawSteel,side*(z>.70?.51:.63),.13,z);
+ }
+}
+label(shell,'ば',-.52,.38,-1.414,0,.15);
+label(shell,'の',-.03,-.05,1.195,0,.085,0xb6b49e);
+// Front-right primary optic: deeply recessed into a thick metal collar.
+const optic=new THREE.Group();optic.position.set(.67,-.065,.94);optic.rotation.y=Math.PI/2;shell.add(optic);
+const opticCup=new THREE.Mesh(new THREE.CylinderGeometry(.19,.22,.16,20),jointMetal);opticCup.rotation.x=Math.PI/2;optic.add(opticCup);
+const opticRim=new THREE.Mesh(new THREE.TorusGeometry(.148,.035,10,32),rawSteel);opticRim.position.z=.09;optic.add(opticRim);
+const lens=new THREE.Mesh(new THREE.SphereGeometry(.105,20,16),opticGlass);lens.position.z=.105;optic.add(lens);
+const lensCore=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10),new THREE.MeshBasicMaterial({color:0xffa16b}));lensCore.position.set(-.025,.022,.18);optic.add(lensCore);
+const opticLight=new THREE.PointLight(0xff3217,.45,1.3);opticLight.position.set(.64,2.40,1.04);body.add(opticLight);
+// Rear-right secondary sensor pod, visibly distinct from the main chassis.
+// Structural pedestal ties the raised sensor assembly into the chassis below.
+bodyBox(body,.30,.37,.31,gunmetal,.39,2.72,-.66);
+const sensor=new THREE.Group();sensor.position.set(.39,2.99,-.66);body.add(sensor);
+bodyBox(sensor,.32,.25,.36,gunmetal,0,0,0);
+bodyBox(sensor,.27,.12,.27,sageDark,0,.16,-.015);
+const sensorLens=new THREE.Mesh(new THREE.SphereGeometry(.065,14,12),blackGlass);sensorLens.position.set(0,-.015,.205);sensor.add(sensorLens);
+cylX(sensor,.09,.36,rawSteel,0,-.03,-.02);
+// Flush service access panel behind the sensor.
+bodyBox(body,.27,.23,.29,sageDark,-.31,2.79,-.48);
+const service=new THREE.Group();service.position.set(-.31,2.94,-.48);body.add(service);
+bodyBox(service,.36,.035,.30,gunmetal,0,0,0);
+bodyBox(service,.30,.025,.24,sageLight,0,.024,0);
+for(const x of [-.13,.13])cylX(service,.018,.04,rawSteel,x,.045,-.10);
+// Heavy pelvis tucked directly beneath the chassis.
+bodyBox(body,.88,.29,.66,gunmetal,0,1.96,-.035);
+bodyBox(body,.62,.19,.54,jointMetal,0,1.77,-.02);
+bodyBox(body,.42,.12,.42,rawSteel,0,1.67,-.02);
+// Symmetrical hip drums and outboard service housings.
+for(const side of [-1,1]){
+  cylX(body,.29,.24,jointMetal,side*.51,1.91,0);
+  cylX(body,.225,.28,gunmetal,side*.53,1.91,0);
+  cylX(body,.125,.30,rawSteel,side*.55,1.91,0);
+  cylX(body,.067,.32,jointMetal,side*.57,1.91,0);
+  bodyBox(body,.23,.22,.29,sageDark,side*.69,1.80,-.025);
+  bodyBox(body,.19,.16,.035,rawSteel,side*.69,1.80,.13);
+  hazardMark(body,side*.69,1.80,.151);
+}
+// Three thick ribbed conduits descend from the belly to the hip assembly.
+for(let i=-1;i<=1;i++){
+  const x=i*.14;
+  tube(body,[[x,2.22,.27],[x*1.15,2.10,.34],[x*1.35,1.98,.30],[x*1.6,1.83,.16]],.045,rubber,24);
+  for(let j=0;j<7;j++){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.047,.012,6,12),gunmetal);
+    ring.position.set(x,2.13-j*.042,.32-j*.018);ring.rotation.x=Math.PI/2;body.add(ring);
+  }
+}
+// Brass hydraulic feed lines run down the outer rear of the pelvis.
+for(const side of [-1,1]){
+  tube(body,[[side*.31,2.18,-.43],[side*.42,2.04,-.53],[side*.54,1.90,-.47],[side*.61,1.78,-.34]],.022,brass,20);
+}
+// Folded two-stage belly manipulator with a small two-prong claw.
+const manipulator=new THREE.Group();manipulator.position.set(-.05,1.70,-.42);body.add(manipulator);
+bodyBox(manipulator,.20,.13,.34,gunmetal,0,0,-.08);
+bodyBox(manipulator,.13,.11,.27,rawSteel,0,-.02,-.31);
+rodBetween(manipulator,[0,-.02,-.40],[0,-.02,-.60],.045,gunmetal);
+for(const side of [-1,1])rodBetween(manipulator,[0,-.02,-.60],[side*.085,-.045,-.76],.019,rawSteel);
+// Compact reverse-jointed legs. The thigh sweeps backwards; the shin returns forwards.
 const legs=[];
 for(const side of [-1,1]){
- const hip=new THREE.Group();hip.position.set(side*.66,1.88,0);robot.add(hip);
- cylX(hip,.11,.3,jointMetal,0,0,0);
- const thighB=[side*.18,-.82,.34];
- beam(hip,[0,-.02,-.02],thighB,.12,.32,sage);
- beam(hip,[side*.07,-.04,-.08],[side*.18+side*.07,-.78,.26],.035,.06,sageDark);
- beam(hip,[-side*.07,-.1,.0],[side*.18-side*.07,-.74,.3],.04,.05,rawSteel);
- for(const t of [.3,.62]){const b=bodyBox(hip,.13,.03,.05,gunmetal,side*.18*t,-.82*t,.34*t+.15);b.rotation.x=-.39}
- const knee=new THREE.Group();knee.position.set(...thighB);hip.add(knee);
- cylX(knee,.085,.2,jointMetal,0,0,0);
- for(const s of [-1,1])bodyBox(knee,.03,.18,.16,gunmetal,s*.09,-.03,0);
- const shinB=[0,-.86,-.25];
- beam(knee,[0,-.04,0],shinB,.12,.2,sage);
- beam(knee,[0,-.06,-.1],[0,-.8,-.33],.08,.04,sageDark);
- for(const t of [.35,.6]){bodyBox(knee,.025,.07,.03,gunmetal,side*.065,-.86*t,-.25*t+.02)}
- rodBetween(knee,[0,-.1,.1],[0,-.6,-.07],.022,rawSteel,.028);
- label(knee,'09',side*.062,-.4,-.115,side*Math.PI/2,.04,0xc9c8ac);
- // Small ankle with a capsule toe pad forward and a splayed heel spur behind.
- const ankle=new THREE.Group();ankle.position.set(...shinB);knee.add(ankle);
- cylX(ankle,.06,.14,jointMetal,0,0,0);
- beam(ankle,[0,0,0],[0,-.1,.2],.06,.05,gunmetal);
- cylX(ankle,.07,.17,sageLight,0,-.1,.22);
- beam(ankle,[0,0,0],[0,-.12,-.14],.05,.04,gunmetal);
- bodyBox(ankle,.16,.04,.1,rubber,0,-.135,-.15);
- bodyBox(ankle,.18,.04,.16,rubber,0,-.155,.2);
- legs.push({hip,knee,side,ankle,thighB,shinB,plant:null,lastSwing:true,kneeForward:true});
+  const hip=new THREE.Group();hip.position.set(side*.53,1.88,0);robot.add(hip);
+  cylX(hip,.23,.22,jointMetal,0,0,0);
+  cylX(hip,.17,.25,gunmetal,side*.015,0,0);
+  cylX(hip,.085,.28,rawSteel,side*.025,0,0);
+  // Thigh: a substantial armoured upper segment, angled out and rearward.
+  const thighA=[0,-.10,0],thighB=[side*.28,-.77,-.39];
+  beam(hip,thighA,thighB,.27,.34,sageDark);
+  beam(hip,[side*.015,-.15,.12],[side*.13,-.61,-.045],.20,.075,sage);
+  beam(hip,[side*.02,-.17,-.14],[side*.14,-.61,-.30],.055,.06,rawSteel);
+  // Reverse knee projects behind the leg, with paired clevis plates and pin.
+  const knee=new THREE.Group();knee.position.set(...thighB);hip.add(knee);
+  const kneeCore=new THREE.Mesh(new THREE.SphereGeometry(.145,16,12),jointMetal);knee.add(kneeCore);
+  cylX(knee,.12,.29,rawSteel,0,0,0);
+  for(const s of [-1,1]){
+    const cheek=bodyBox(knee,.055,.25,.23,gunmetal,s*.13,0,-.015);
+    cheek.rotation.z=-.12;
+    const pin=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.045,12),rawSteel);
+    pin.rotation.z=Math.PI/2;pin.position.set(s*.17,0,0);knee.add(pin);
+  }
+  // Shin angles forward below the backward knee.
+  const shinA=[0,-.04,0],shinB=[-side*.18,-.88,.58];
+  beam(knee,shinA,shinB,.13,.16,gunmetal);
+  // Removable green shin armour sleeve on the forward face.
+  const sleeve=beam(knee,[side*.015,-.12,.075],[-side*.035,-.62,.38],.23,.20,sage);
+  beam(knee,[side*.015,-.12,.18],[-side*.035,-.60,.47],.17,.045,sageLight);
+  label(knee,'09',-side*.035,-.40,.495,0,.045,0xc9c8ac);
+  // Large visible piston spans the front of the reverse knee.
+  rodBetween(knee,[-side*.11,-.12,.14],[-side*.07,-.59,.43],.035,rawSteel,.045);
+  rodBetween(knee,[-side*.11,-.12,.14],[-side*.10,-.43,.29],.052,jointMetal,.052);
+  tube(knee,[[-side*.04,-.16,-.08],[-side*.08,-.34,-.10],[-side*.06,-.53,.02],[-side*.03,-.66,.26]],.014,rubber,18);
+  for(let j=0;j<3;j++){
+    const clip=bodyBox(knee,.045,.045,.045,brass,-side*.02,-.25-j*.14,.12+j*.055);
+  }
+  // Two-axis ankle, broad low foot plate, two forward toes and rear heel spur.
+  const ankle=new THREE.Group();ankle.position.set(...shinB);knee.add(ankle);
+  cylX(ankle,.105,.20,jointMetal,0,-.015,0);
+  bodyBox(ankle,.34,.10,.34,gunmetal,0,-.12,.08);
+  bodyBox(ankle,.29,.035,.28,rawSteel,0,-.06,.09);
+  for(const s of [-1,1]){
+    const toe=bodyBox(ankle,.105,.075,.37,rawSteel,s*.105,-.17,.32);
+    toe.rotation.x=-.12;
+    const toeCap=bodyBox(ankle,.11,.07,.13,sageDark,s*.105,-.205,.55);
+    toeCap.rotation.x=-.20;
+  }
+  bodyBox(ankle,.22,.08,.23,sageDark,0,-.16,-.17);
+  rodBetween(ankle,[-.10,-.02,-.02],[-.10,-.15,.18],.022,brass);
+  legs.push({hip,knee,side,ankle,thighB,shinB,plant:null,lastSwing:true});
 }
-// Paint loss concentrated on exposed edges and handling points.
+// Scattered paint loss is concentrated on exposed edges, not evenly tiled.
 for(let i=0;i<15;i++){
- const x=-.4+((i*17)%80)/100,z=-.9+((i*29)%180)/100;
- const chip=bodyBox(shell,.025+(i%3)*.012,.014,.035+(i%2)*.02,i%4===0?rust:rawSteel,x,.29+(i%3)*.005,z);
- chip.rotation.y=(i%5)*.17;
+  const x=-.76+((i*17)%150)/100,z=-.47+((i*29)%90)/100;
+  const chip=bodyBox(shell,.025+(i%3)*.012,.014,.035+(i%2)*.02,i%4===0?rust:rawSteel,x,.20+(i%4)*.045,z);
+  chip.rotation.y=(i%5)*.17;
 }
-for(const side of [-1,1])for(let i=0;i<4;i++){
- const rivet=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),rawSteel);
- rivet.position.set(side*.465,-.22,-.6+i*.36);shell.add(rivet);
+for(const side of [-1,1])for(let i=0;i<3;i++){
+  const rivet=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),rawSteel);
+  rivet.position.set(side*.84,-.20,-.34+i*.28);shell.add(rivet);
 }
 robot.position.set(-9,0,6);controls.target.set(-9,1.3,6);camera.position.set(3,16,18);controls.update();robot.rotation.y=Math.PI*.18;
 // Selective ink outlines: hard structural silhouettes, not a black wireframe on every triangle.
@@ -591,10 +609,7 @@ function itemIcon(type){
  if(type==='arm')return base+'<g transform="rotate(-20 48 36)" stroke="#1c211d" stroke-width="3"><rect x="34" y="3" width="29" height="17" rx="5" fill="#84917d"/><circle cx="49" cy="21" r="9" fill="#7a8176"/><rect x="40" y="26" width="19" height="25" rx="4" fill="#a0ab8a"/><path d="M40 30h19M40 40h19" stroke="#222"/><circle cx="49" cy="52" r="7" fill="#838b80"/><path d="M43 57v12m12-12v12" stroke="#c1c6b9" stroke-width="6"/></g></svg>';
  return base+'<g stroke="#293233" stroke-width="2"><rect x="16" y="17" width="64" height="39" rx="5" fill="#b89948"/><path d="M21 20h54v14H21Z" fill="#d1a36a"/><path d="M26 20v14m7-14v14m7-14v14m7-14v14m7-14v14m7-14v14m7-14v14" stroke="#a75f32" stroke-width="4"/><path d="M15 14v46m66-46v46M15 15h66M15 58h66" stroke="#283230" stroke-width="7"/><rect x="26" y="39" width="44" height="10" fill="#263b33"/><path d="M30 42h31m-31 4h22" stroke="#d3c9a6" stroke-width="1"/><circle cx="19" cy="19" r="1" fill="#d8d6bd"/><circle cx="77" cy="54" r="1" fill="#d8d6bd"/></g></svg>';
 }
-// The industrial claw replaces the left gripper (and the probe mounted on it) while fitted.
-let clawShown=null;
-function syncClawMount(){const fitted=!!workshop.clawFitted;if(fitted===clawShown)return;clawShown=fitted;originalArm.visible=!fitted;clawArm.visible=fitted;const factory=hasArm&&armEquipped;mountedArm.visible=factory;secondArm.visible=!factory;for(const [n,v] of [['original-arm',!fitted],['industrial-claw-arm',fitted],['second-arm',!factory]]){const o=previewRobot.getObjectByName(n);if(o)o.visible=v}const label=document.querySelector('#arm-hot')?.parentElement?.querySelector('small');if(label)label.textContent=fitted?'CLAW':'GRIPPER'}
-function updateInventory(){clawShown=null;
+function updateInventory(){
  mountedArm.visible=hasArm&&armEquipped;
  previewMountedArm.visible=hasArm&&armEquipped;
  previewRobot.getObjectByName('door-access-probe').visible=workshop.hasProbe;doorAccessProbe.visible=workshop.hasProbe;
@@ -675,7 +690,7 @@ else if(id==='MAINTENANCE NOTE'){notify('PERSONAL NOTE · STATION ACCESS REQUIRE
 else if(id==='LOCK-SERVICE MANIPULATOR'){notify('PART REPLACEMENT REQUIRES A SERVICE BAY')}
 else if(id==='SEALED SERVICE CASE'){if(!caseOpen){caseOpen=true;lidPivot.rotation.x=-1.35;cell.visible=true;say('SERVICE CASE RELEASED.');task.textContent='Recover the portable power cell from the open case.';notify('LOCK RELEASED')}else if(!caseCellTaken){caseCellTaken=true;setCellCount(cellCount+1);cell.visible=false;say('PORTABLE POWER CELL RECOVERED.');task.textContent='Use the power cell to restore internal charge.';updateInventory();notify('POWER CELL ACQUIRED')}}
 else if(id==='AUXILIARY POWER DISTRIBUTION'){setStationPower(true);say('GENERATOR SWITCH ENGAGED. TERMINAL POWER AVAILABLE.');task.textContent='Access the powered terminal.';notify('GENERATOR ONLINE')}
-else if(id==='CONTROL TERMINAL'){if(!powerOn){notify('TERMINAL OFFLINE');return}showTerminal()}else if(id==='MAINTENANCE EXIT'){if(doorOpen)enterGeneratorHall();else if(workshop.clawFitted){if(!powerOn)notify('RESTORE POWER FIRST');else if(charge<CLAW_HANDLING.forceCost)notify('INSUFFICIENT CHARGE TO FORCE THE DOOR · '+CLAW_HANDLING.forceCost+'% REQUIRED');else{charge-=CLAW_HANDLING.forceCost;updateCharge();doorOpening=true;hatch.userData.openStarted=performance.now();notify('INDUSTRIAL CLAW FORCING THE DOOR · −'+CLAW_HANDLING.forceCost+'% CHARGE');saveProgress()}}else if(!workshop.hasProbe)notify(workshop.hasCraftedProbe?'PROBE IN INVENTORY · INSTALL IT AT THE MAINTENANCE STATION FIRST':'DOOR SOCKET REQUIRES ACCESS PROBE');else if(!powerOn)notify('RESTORE POWER FIRST');else{doorOpening=true;hatch.userData.openStarted=performance.now();notify('ACCESS PROBE ENGAGED · DOOR UNLOCKING');saveProgress()}}
+else if(id==='CONTROL TERMINAL'){if(!powerOn){notify('TERMINAL OFFLINE');return}showTerminal()}else if(id==='MAINTENANCE EXIT'){if(doorOpen)enterGeneratorHall();else if(!workshop.hasProbe)notify(workshop.hasCraftedProbe?'PROBE IN INVENTORY · INSTALL IT AT THE MAINTENANCE STATION FIRST':'DOOR SOCKET REQUIRES ACCESS PROBE');else if(!powerOn)notify('RESTORE POWER FIRST');else{doorOpening=true;hatch.userData.openStarted=performance.now();notify('ACCESS PROBE ENGAGED · DOOR UNLOCKING');saveProgress()}}
 }
 // Nearby item readout and small projected E key above interactable objects.
 const nearbyPanel=document.querySelector('#nearby-panel');
@@ -759,8 +774,6 @@ const hintBox=document.createElement('aside');hintBox.id='hint-box';hintBox.hidd
 const hintButton=document.createElement('button');hintButton.id='hint-toggle';hintButton.textContent='?';hintButton.title='Controls (H)';document.querySelector('#viewport').append(hintButton);
 function toggleHint(){controlGuide.toggle()}
 hintButton.onclick=toggleHint;hintBox.querySelector('button').onclick=()=>hintBox.hidden=true;
-// L cycles the presentation look so they can be compared in place; Settings holds the same choice.
-window.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='l'||e.repeat||mainMenu?.active||observation?.active||settingsPanel.open||terminalOpen||devConsole.classList.contains('open'))return;const i=LOOKS.findIndex(l=>l.id===lookRenderer.look);lookRenderer.look=LOOKS[(i+1)%LOOKS.length].id;applySettings();persistSettings();notify('LOOK · '+LOOKS.find(l=>l.id===lookRenderer.look).name+' · L TO CYCLE')});
 window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!observation?.active&&!opening?.active&&!paused&&!devConsole.classList.contains('open')&&!settingsPanel.open&&!mainMenu?.active&&!terminalOpen&&!workshop.isOpen&&!inventory.classList.contains('open'))toggleHint()});
 
 
@@ -854,10 +867,9 @@ function solveLegIK(l,target,dt){
  const uy=dy/Math.max(.0001,actual),uz=dz/Math.max(.0001,actual);
  const along=(upper*upper-lower*lower+reach*reach)/(2*reach);
  const perpendicular=Math.sqrt(Math.max(0,upper*upper-along*along));
- // Positive bend places the knee towards -Z (behind the body); MU-1's legs bend forward.
- const bend=l.kneeForward?-1:1;
- const ky=along*uy-bend*perpendicular*uz;
- const kz=along*uz+bend*perpendicular*uy;
+ // Positive perpendicular here places the knee towards -Z (behind the body).
+ const ky=along*uy-perpendicular*uz;
+ const kz=along*uz+perpendicular*uy;
  const shinY=reach*uy-ky,shinZ=reach*uz-kz;
  const restUpper=Math.atan2(l.thighB[2],l.thighB[1]);
  const restLower=Math.atan2(l.shinB[2],l.shinB[1]);
@@ -920,7 +932,7 @@ function interactionHint(o){
  if(o.userData.workshopType==='bench')return 'OPEN WORKSHOP';
  if(o.userData.workshopType==='shard')return 'RECOVER SPEC SHARD';
  if(o.userData.workshopType==='loose'||o.userData.workshopType==='locker-loot')return 'RECOVER ITEM';
-  if(o.userData.workshopType==='broken-claw')return 'EXAMINE BROKEN CLAW';
+  if(o.userData.workshopType==='broken-claw')return 'DISMANTLE BROKEN CLAW';
  const id=o.userData.name;
  if(id==='MAINTENANCE NOTE')return 'READ MAINTENANCE NOTE';
  if(id==='LOCK-SERVICE MANIPULATOR')return 'BODY PART · SERVICE BAY REQUIRED';
@@ -940,11 +952,11 @@ const pickupHand=new THREE.Vector3();
 function animatePickup(dt){
  if(!pickup||paused||ended||terminalOpen||devConsole.classList.contains('open'))return;
  pickup.time+=dt;const t=Math.min(1,pickup.time/1.9);
- originalJaws.forEach(({jaw,side})=>jaw.position.x=side*(t>.48?.035:.09));
+ originalJaws.forEach(({jaw,side})=>jaw.position.x=-.3+side*(t>.48?.045:.12));
  robot.updateMatrixWorld(true);
- originalHand.localToWorld(pickupHand.set(0,-.2,0));
+ originalArm.localToWorld(pickupHand.set(-.3,-1.4,.06));
  if(t>.28){const lift=Math.min(1,(t-.28)/.55);pickup.object.position.lerp(pickupHand,1-Math.exp(-dt*7));pickup.object.rotation.z=THREE.MathUtils.damp(pickup.object.rotation.z,-lift*.65,5,dt)}
- if(t>=1){hasArm=true;removeObject(pickup.object);pickup=null;originalJaws.forEach(({jaw,side})=>jaw.position.x=side*.06);updateInventory();refreshDirective();saveProgress();playSound('collect');notify('MANIPULATOR STORED · I TO INSPECT')}
+ if(t>=1){hasArm=true;removeObject(pickup.object);pickup=null;originalJaws.forEach(({jaw,side})=>jaw.position.x=-.3+side*.1);updateInventory();refreshDirective();saveProgress();playSound('collect');notify('MANIPULATOR STORED · I TO INSPECT')}
 }
 
 // Existing broad fill lights are retired; visible luminaires own the room lighting.
@@ -1015,7 +1027,7 @@ function updateLighting(dt){
 let audio=null,audioMaster=null,hum=null,humGain=null,soundEnabled=true;
 const SETTINGS_KEY='saturn-station-0.2-settings-v1';
 let musicVolume=35,brightness=100,settingsWasPaused=false;
-try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY));if(saved){if(Number.isFinite(saved.music))musicVolume=THREE.MathUtils.clamp(saved.music,0,100);if(Number.isFinite(saved.brightness))brightness=THREE.MathUtils.clamp(saved.brightness,50,180);lookRenderer.look=normaliseLook(saved.look)}}catch{}
+try{const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY));if(saved){if(Number.isFinite(saved.music))musicVolume=THREE.MathUtils.clamp(saved.music,0,100);if(Number.isFinite(saved.brightness))brightness=THREE.MathUtils.clamp(saved.brightness,50,180)}}catch{}
 const musicToggle=document.createElement('button');musicToggle.id='menu-music-toggle';musicToggle.style.cssText='position:fixed;right:18px;bottom:18px;z-index:240;width:42px;height:42px;padding:9px;background:#101b20b3;color:#e7eedb;border:1px solid #8d9c8466;border-radius:50%;cursor:pointer';document.body.append(musicToggle);
 const backgroundMusic=createBackgroundMusic({volume:musicVolume/100,active:!menuLaunch,onState(state){
  musicToggle.hidden=state==='inactive';const enabled=state!=='muted';musicToggle.setAttribute('aria-label',enabled?'Mute menu music':'Unmute menu music');musicToggle.setAttribute('aria-pressed',String(enabled));musicToggle.title=enabled?'Mute menu music':'Unmute menu music';
@@ -1023,20 +1035,18 @@ const backgroundMusic=createBackgroundMusic({volume:musicVolume/100,active:!menu
 }});
 musicToggle.addEventListener('click',()=>{backgroundMusic.setEnabled(!backgroundMusic.enabled);backgroundMusic.unlock()});
 const settingsPanel=document.createElement('dialog');settingsPanel.id='game-settings';settingsPanel.setAttribute('aria-labelledby','settings-title');
-settingsPanel.innerHTML='<form method="dialog"><header><div><small>MU-1 / PREFERENCES</small><h1 id="settings-title">SETTINGS</h1></div><button aria-label="Close settings" value="close">×</button></header><label for="music-volume">MUSIC <output id="music-value" for="music-volume"></output></label><input id="music-volume" type="range" min="0" max="100" step="1"><p>Ambient station score. Set to zero to mute music.</p><label for="game-brightness">BRIGHTNESS <output id="brightness-value" for="game-brightness"></output></label><input id="game-brightness" type="range" min="50" max="180" step="5"><p>Adjusts the scene while keeping emergency and working lights distinct.</p><label for="game-look">LOOK</label><select id="game-look">'+LOOKS.map(l=>'<option value="'+l.id+'">'+l.name+'</option>').join('')+'</select><p id="look-note"></p><footer><span>Saved automatically on this device.</span><button value="done">DONE</button></footer></form>';
+settingsPanel.innerHTML='<form method="dialog"><header><div><small>MU-1 / PREFERENCES</small><h1 id="settings-title">SETTINGS</h1></div><button aria-label="Close settings" value="close">×</button></header><label for="music-volume">MUSIC <output id="music-value" for="music-volume"></output></label><input id="music-volume" type="range" min="0" max="100" step="1"><p>Ambient station score. Set to zero to mute music.</p><label for="game-brightness">BRIGHTNESS <output id="brightness-value" for="game-brightness"></output></label><input id="game-brightness" type="range" min="50" max="180" step="5"><p>Adjusts the scene while keeping emergency and working lights distinct.</p><footer><span>Saved automatically on this device.</span><button value="done">DONE</button></footer></form>';
 document.body.append(settingsPanel);
 const musicSlider=settingsPanel.querySelector('#music-volume'),brightnessSlider=settingsPanel.querySelector('#game-brightness');
 function applySettings(){
  renderer.toneMappingExposure=1.15*brightness/100;
- settingsPanel.querySelector('#game-look').value=lookRenderer.look;settingsPanel.querySelector('#look-note').textContent=LOOKS.find(l=>l.id===lookRenderer.look).note;
  musicSlider.value=String(musicVolume);brightnessSlider.value=String(brightness);
  settingsPanel.querySelector('#music-value').textContent=musicVolume+'%';settingsPanel.querySelector('#brightness-value').textContent=brightness+'%';
  backgroundMusic.setVolume(musicVolume/100);
 }
-function persistSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({music:musicVolume,brightness,look:lookRenderer.look}))}catch{}}
+function persistSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({music:musicVolume,brightness}))}catch{}}
 musicSlider.addEventListener('input',()=>{musicVolume=Number(musicSlider.value);unlockAudio();applySettings();persistSettings()});
 brightnessSlider.addEventListener('input',()=>{brightness=Number(brightnessSlider.value);applySettings();persistSettings()});
-settingsPanel.querySelector('#game-look').addEventListener('change',e=>{lookRenderer.look=e.target.value;applySettings();persistSettings()});
 function openSettings(){settingsWasPaused=paused;setPaused(true);settingsPanel.showModal();musicSlider.focus()}
 settingsPanel.addEventListener('close',()=>{setPaused(settingsWasPaused)});
 settingsPanel.addEventListener('cancel',e=>{e.preventDefault();settingsPanel.close()});
@@ -1104,12 +1114,12 @@ function moveRobot(dx,dz){
  if(canOccupy(robot.position.x+dx,robot.position.z)){robot.position.x+=dx;if(hallActive)robot.position.y=generatorHall.worldFloor(robot.position.x,robot.position.z,robot.position.y)}
  if(canOccupy(robot.position.x,robot.position.z+dz)){robot.position.z+=dz;if(hallActive)robot.position.y=generatorHall.worldFloor(robot.position.x,robot.position.z,robot.position.y)}
 }
-function animate(){requestAnimationFrame(animate);syncClawMount();const elapsed=clock.getDelta();const dt=Math.min(elapsed,.04);if(mainMenu?.active){observation?.update(0);return;}if(observation?.active){controls.enabled=false;observation.update(dt);lookRenderer.render(scene,observation.approachCamera);return;}referenceAssets.update(paused||ended||workshop.isOpen?0:dt,powerOn,reducedMotion,!!pickup&&pickup.time>.53);if(opening?.active){controls.enabled=false;if(!paused)opening.update(elapsed);lookRenderer.render(scene,opening.camera);return;}controls.enabled=!firstPerson&&!inventory.classList.contains('open')&&!workshop.isOpen&&!paused&&!devConsole.classList.contains('open')&&!terminalOpen;// Keep MU-1 in view instead of orbiting the empty centre of the expanded chamber.
+function animate(){requestAnimationFrame(animate);const elapsed=clock.getDelta();const dt=Math.min(elapsed,.04);if(mainMenu?.active){observation?.update(0);return;}if(observation?.active){controls.enabled=false;observation.update(dt);renderer.render(scene,observation.approachCamera);return;}referenceAssets.update(paused||ended||workshop.isOpen?0:dt,powerOn,reducedMotion,!!pickup&&pickup.time>.53);if(opening?.active){controls.enabled=false;if(!paused)opening.update(elapsed);renderer.render(scene,opening.camera);return;}controls.enabled=!firstPerson&&!inventory.classList.contains('open')&&!workshop.isOpen&&!paused&&!devConsole.classList.contains('open')&&!terminalOpen;// Keep MU-1 in view instead of orbiting the empty centre of the expanded chamber.
 const desiredFocus=workshop.isOpen?new THREE.Vector3(-5.3,1.3,2.2):new THREE.Vector3(robot.position.x,robot.position.y+1.25,robot.position.z+(hallActive?-5:0));
 const followDelta=desiredFocus.sub(controls.target).multiplyScalar(1-Math.exp(-dt*4));
 controls.target.add(followDelta);camera.position.add(followDelta);
 controls.update();if(inventory.classList.contains('open')){renderInventoryPreview();renderItemInspection(dt)}if(!paused&&!ended&&!terminalOpen&&!inventory.classList.contains('open')&&!devConsole.classList.contains('open')){let mx=(keys.d?1:0)-(keys.a?1:0),mz=(keys.s?1:0)-(keys.w?1:0);if(firstPerson){const f=-mz,r=mx;mx=Math.sin(lookHeading)*f+Math.cos(lookHeading)*r;mz=Math.cos(lookHeading)*f-Math.sin(lookHeading)*r;}const len=Math.hypot(mx,mz);const wantsMove=len>0&&!pickup&&!workshop.isOpen;
-const targetSpeed=wantsMove?2.25*Math.max(.72,1-(workshop.mass()+cellCount*1.8)*.006)*(workshop.clawFitted?CLAW_HANDLING.speed:1):0;
+const targetSpeed=wantsMove?2.25*Math.max(.72,1-(workshop.mass()+cellCount*1.8)*.006):0;
 // Inertial acceleration and braking make the chassis feel mechanically heavy.
 gaitVelocity=THREE.MathUtils.damp(gaitVelocity,targetSpeed,wantsMove?6.2:8.5,dt);
 gaitWeight=THREE.MathUtils.damp(gaitWeight,wantsMove?1:0,wantsMove?3.0:5.0,dt);
@@ -1122,17 +1132,10 @@ walkTime+=dt*4.8*(gaitVelocity/1.5);
 animateGait(dt,gaitWeight>.06);
 interactionPulse=Math.max(0,interactionPulse-dt*2.7);
 const reach=pickup?Math.sin(Math.min(1,pickup.time/1.9)*Math.PI):Math.sin((1-interactionPulse)*Math.PI)*Math.min(1,interactionPulse*2);
-const working=workshop.clawFitted?clawArm:(armEquipped?mountedArm:originalArm);
+const working=armEquipped?mountedArm:originalArm;
 const tinkering=workshop.isOpen&&!paused?Math.sin(performance.now()*.009):0;
 originalArm.rotation.x=THREE.MathUtils.damp(originalArm.rotation.x,working===originalArm?(-reach*.9-tinkering*.3):0,11,dt);
 originalArm.rotation.z=THREE.MathUtils.damp(originalArm.rotation.z,working===originalArm?-reach*.3:0,11,dt);
-// The heavy claw swings more slowly than the slender arms it replaces.
-clawArm.rotation.x=THREE.MathUtils.damp(clawArm.rotation.x,working===clawArm?(-reach*.7-tinkering*.2):0,6.5,dt);
-clawArm.rotation.z=THREE.MathUtils.damp(clawArm.rotation.z,working===clawArm?-reach*.18:0,6.5,dt);
-// The idle second arm keeps a small counter-sway so MU-1 never looks half-animated.
-const sway=gaitWeight*Math.sin(walkTime)*.07;
-secondArm.rotation.x=THREE.MathUtils.damp(secondArm.rotation.x,working===secondArm?-reach*.9:sway,9,dt);
-secondArm.rotation.z=THREE.MathUtils.damp(secondArm.rotation.z,sway*.4,9,dt);
 mountedArm.rotation.x=THREE.MathUtils.damp(mountedArm.rotation.x,working===mountedArm?(-reach*1.1-tinkering*.45):0,11,dt);
 mountedArm.rotation.z=THREE.MathUtils.damp(mountedArm.rotation.z,working===mountedArm?(reach*.3+tinkering*.15):0,11,dt);
 originalFore.rotation.z=.12+(working===originalArm?reach*.2:0);
@@ -1147,11 +1150,11 @@ body.position.y=THREE.MathUtils.damp(body.position.y,chassisY,8,dt);
 body.rotation.z=THREE.MathUtils.damp(body.rotation.z,chassisRoll,7,dt);
 body.rotation.x=THREE.MathUtils.damp(body.rotation.x,chassisPitch,7,dt);
 }
-if(!paused&&!ended&&!workshop.isOpen&&!godMode&&charge>0){charge=Math.max(0,charge-dt*.1*(workshop.clawFitted?CLAW_HANDLING.drain:1));updateCharge();if(charge===0){notify('POWER DEPLETED');triggerDeath()}}
+if(!paused&&!ended&&!workshop.isOpen&&!godMode&&charge>0){charge=Math.max(0,charge-dt*.1);updateCharge();if(charge===0){notify('POWER DEPLETED');triggerDeath()}}
 generatorHall?.update(dt,hallActive);
 if(doorOpening&&!doorOpen){const t=Math.min(1,(performance.now()-hatch.userData.openStarted)/1150);leftLeaf.position.x=-1.85*t;rightLeaf.position.x=1.85*t;if(t>=1){doorOpening=false;doorOpen=true;updateTerminalStatus();task.textContent='Exit door open. Terminal remains available.';notify('DOOR OPEN')}}
 if(firstPerson){firstPersonCamera.position.set(robot.position.x,robot.position.y+2.15,robot.position.z);firstPersonCamera.lookAt(robot.position.x+Math.sin(lookHeading)*Math.cos(lookPitch),robot.position.y+2.15+Math.sin(lookPitch),robot.position.z+Math.cos(lookHeading)*Math.cos(lookPitch));}
-doorAccessProbe.visible=workshop.hasProbe;workshop.update(dt);updateStationSystems(dt);lookRenderer.render(scene,activeCamera());updateNearbyUI()}
+doorAccessProbe.visible=workshop.hasProbe;workshop.update(dt);updateStationSystems(dt);renderer.render(scene,activeCamera());updateNearbyUI()}
 roomStory=installRoomStory({THREE,scene,interactables,referenceAssets,terminal,exchanger,box,cylinder,pipeBetween,label,notify,sound:playSound,onWindow:()=>observation.show()});
 observation=createObservationView({THREE,viewport,renderer,windowGlass:referenceAssets.windowGlass,sourceCamera:activeCamera,reducedMotion,sound:playSound,onOpen(){Object.keys(keys).forEach(k=>keys[k]=false);controlGuide.hide();roomStory.hide();document.body.classList.add('observing');if(humGain&&audio)humGain.gain.setTargetAtTime(0,audio.currentTime,.2)},onClose(){Object.keys(keys).forEach(k=>keys[k]=false);document.body.classList.remove('observing')}});
 opening=createMakerOpening({scene,robot,leftLeaf,rightLeaf,viewport,isSoundEnabled:()=>soundEnabled,onComplete(){setPaused(false);restoreProgress();if(menuLaunch?.mode!=='resume'){doorOpen=false;doorOpening=false;leftLeaf.position.x=rightLeaf.position.x=0;}updateTerminalStatus();updateInventory();updateCharge();Object.keys(keys).forEach(k=>keys[k]=false);refreshDirective();}});
