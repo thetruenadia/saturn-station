@@ -10,3 +10,12 @@ export function placeIngredient(staged,items,type,recipe=PROBE_RECIPE){
  return count<recipe[type]&&count<owned?{...staged,[type]:count+1}:staged;
 }
 export function trayComplete(staged,recipe=PROBE_RECIPE){return Object.entries(recipe).every(([type,n])=>staged[type]===n)}
+// Broken industrial claw: strip it for probe parts, or repair it and fit it in place of the gripper.
+export const CLAW_REPAIR={motor:1,wire:1};
+export const CLAW_STRIP_PARTS=['gear','chip','wire'];
+export const CLAW_HANDLING={speed:.78,drain:1.6,forceCost:15};
+export function canRepairClaw(items){return items.some(i=>i.type==='claw')&&Object.entries(CLAW_REPAIR).every(([type,n])=>items.filter(i=>i.type===type).length>=n)}
+// Removes the repair parts and returns the remaining items; returns the input unchanged if a part is missing.
+export function consumeRepairParts(items){if(!canRepairClaw(items))return items;const need={...CLAW_REPAIR};return items.filter(i=>{if(need[i.type]>0){need[i.type]--;return false}return true})}
+// Only small, coarse-safe actions are blocked while the claw is fitted.
+export function clawBlocks(workshopType){return ['locker-loot','loose','shard'].includes(workshopType)}

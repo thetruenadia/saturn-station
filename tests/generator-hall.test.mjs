@@ -31,3 +31,17 @@ test('lower gallery gate stands on the bottom level and the core void is not wal
   assert.equal(generatorFloorAt(0,-30,0),null);
   assert.equal(generatorCanOccupy(44,-64,-32),false);
 });
+
+test('generator interaction targets survive the click-to-select raycast',async()=>{
+  const THREE=await import(process.env.THREE_MODULE||'three');
+  const {createGeneratorHall}=await import('../generator-hall.js');
+  const element=()=>({classList:{add(){},remove(){}},setAttribute(){},append(){}});
+  globalThis.document??={createElement:element,querySelector:element};
+  const scene=new THREE.Scene(),interactables=[];
+  createGeneratorHall({THREE,scene,interactables});
+  assert.ok(interactables.length>=2,'hall registers its return hatch and lower gate');
+  for(const o of interactables)assert.equal(o.isObject3D,true,`${o.userData?.name} is an Object3D`);
+  const camera=new THREE.OrthographicCamera(-11,11,8,-8,.1,260);camera.position.set(12,15,12);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+  const raycaster=new THREE.Raycaster();raycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+  assert.doesNotThrow(()=>raycaster.intersectObjects(interactables,true));
+});

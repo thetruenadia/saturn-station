@@ -1,5 +1,5 @@
 import {LOCKER_BANK,SPEC_OUTPUT} from './room-layout.js';
-import {PROBE_RECIPE,stackParts,recipeStatus,canFabricate,placeIngredient,trayComplete} from './workshop-rules.js?v=room2';
+import {PROBE_RECIPE,stackParts,recipeStatus,canFabricate,placeIngredient,trayComplete,CLAW_REPAIR,CLAW_STRIP_PARTS,canRepairClaw,consumeRepairParts,clawBlocks} from './workshop-rules.js?v=claw1';
 // Workshop prototype: seeded salvage, lockers, loose pickups and physical specification recovery.
 export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,notify,sound,save,cellCount,setCellCount,onCraftProbe,onAccessCard,armModel,isPowered=()=>true,onService=()=>true,onServiceEnd=()=>{},stationModel,salvageModel}){
  const catalogue={
@@ -10,11 +10,13 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
   wire:{name:'WIRING LOOM',mass:.5,value:16,color:0xb47856},
   card:{name:'STAFF ACCESS CARD',mass:.1,value:0,color:0xc7b174},
   camera:{name:'BROKEN CAMERA',mass:.6,value:0,color:0x515d62},
-  tin:{name:'RATION TIN',mass:.25,value:0,color:0xa9a78b}
+  tin:{name:'RATION TIN',mass:.25,value:0,color:0xa9a78b},
+  claw:{name:'INDUSTRIAL CLAW',mass:6.5,value:0,color:0xc69a3d},
+  gripper:{name:'STANDARD GRIPPER',mass:1.2,value:0,color:0x697663}
  };
  const staffCardTexture=new THREE.TextureLoader().load('./assets/worker-id.svg');staffCardTexture.colorSpace=THREE.SRGBColorSpace;
  const recipe=PROBE_RECIPE;
- let seed=0,inventory=[],lockerContents=[[],[],[],[]],opened=[false,false,false,false],specReleased=false,specUnlocked=false,probeInstalled=false,probeCrafted=false,staged={},installPlaced=false,clawSalvaged=false,loose=[],activeLocker=-1,screenOpen=false,mode='craft',craftingUntil=0;
+ let seed=0,inventory=[],lockerContents=[[],[],[],[]],opened=[false,false,false,false],specReleased=false,specUnlocked=false,probeInstalled=false,probeCrafted=false,staged={},installPlaced=false,clawSalvaged=false,clawRecovered=false,clawRepaired=false,clawFitted=false,loose=[],activeLocker=-1,screenOpen=false,mode='craft',craftingUntil=0;
  const worldLoot=[];
  const shell=new THREE.MeshStandardMaterial({color:0x767f70,metalness:.55,roughness:.65});
  const steel=new THREE.MeshStandardMaterial({color:0x313c3b,metalness:.68,roughness:.55});
@@ -84,7 +86,7 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
  function generate(type){const keys=['motor','gear','chip','plate','wire'];return {id:Math.floor(next()*1000000000).toString(36),type:type||keys[Math.floor(next()*keys.length)]};}
  function startFresh(){
   seed=(Math.floor(Math.random()*4294967295)>>>0)||12345;
-  inventory=[];opened=[false,false,false,false];specReleased=false;specUnlocked=false;probeInstalled=false;probeCrafted=false;staged={};installPlaced=false;clawSalvaged=false;for(const loot of [...worldLoot])removeWorldLoot(loot);loose=[];
+  inventory=[];opened=[false,false,false,false];specReleased=false;specUnlocked=false;probeInstalled=false;probeCrafted=false;staged={};installPlaced=false;clawSalvaged=false;clawRecovered=false;clawRepaired=false;clawFitted=false;if(!interactables.includes(brokenClaw)){scene.add(brokenClaw);interactables.push(brokenClaw)}for(const loot of [...worldLoot])removeWorldLoot(loot);loose=[];
   lockerContents=[[generate('card'),generate('camera'),generate('tin')],[generate('motor'),generate('plate'),generate('wire')],[generate('gear'),generate('wire')],[generate(),generate()]];
   refreshLockerModels();setShardVisible();updateUI();
  }
@@ -96,6 +98,7 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
  function makePartModel(parent,type,scale=.85){
   const group=new THREE.Group();group.scale.setScalar(scale);parent.add(group);
   const tone=new THREE.MeshStandardMaterial({color:catalogue[type]?.color||0x807e6f,roughness:.72,metalness:.55});
+  if(type==='claw'||type==='gripper'){const big=type==='claw';cube(group,big?.5:.3,big?.22:.16,big?.34:.22,steel,0,0,0);cube(group,big?.18:.12,big?.55:.4,big?.18:.12,tone,0,big?.35:.26,0);for(const sign of [-1,1]){const finger=cube(group,big?.1:.06,big?.36:.22,big?.11:.07,big?brass:steel,sign*(big?.16:.09),big?.74:.52,0);finger.rotation.z=sign*.32}return group}
   if(type==='card'){cube(group,.48,.30,.035,tone,0,0,0);const texture=staffCardTexture;const face=new THREE.Mesh(new THREE.PlaneGeometry(.47,.29),new THREE.MeshBasicMaterial({map:texture}));face.position.z=.021;group.add(face);const back=face.clone();back.rotation.y=Math.PI;back.position.z=-.021;group.add(back);}else if(type==='camera'){cube(group,.45,.3,.25,steel,0,0,0)}else if(type==='tin'){group.add(new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.3,14),tone))}else if(type==='motor'){
    const core=new THREE.Mesh(new THREE.CylinderGeometry(.20,.20,.58,16),tone);core.rotation.z=Math.PI/2;group.add(core);
    for(let i=-3;i<=3;i++)cube(group,.035,.45,.43,steel,i*.075,0,0);
@@ -308,7 +311,7 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
     });
    }
    const button=document.createElement('button');button.textContent='DROP 1';button.setAttribute('aria-label','Drop '+catalogue[item.type].name+' on the floor');
-   button.disabled=stack.length<=(staged[item.type]||0);
+   button.disabled=stack.length<=(staged[item.type]||0)||item.type==='claw'||item.type==='gripper';
    button.onclick=()=>drop(item,inventory.findIndex(x=>x.id===item.id));
    row.append(grip,button);list.append(row);
    // Render each icon from the actual Three.js model via the shared preview renderer.
@@ -362,21 +365,24 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
   }
   card.onclick=()=>{selectedSpec=true;showPreview('arm');card.classList.add('selected')};
   card.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();selectedSpec=true;showPreview('arm');fabricate()}};
+  if(mode==='craft')renderMount(spec);
+  renderClawChoice();
   panel.querySelector('#workshop-locker').textContent=activeLocker<0?'':'Locker '+(106+activeLocker)+' · '+lockerContents[activeLocker].length+' physical pieces remain';
  }
  function open(locker=-1){
   if(locker<0&&!onService())return;
-  mode=locker>=0?'locker':'craft';activeLocker=locker;screenOpen=true;panel.hidden=false;
-  panel.classList.toggle('mini',mode==='locker');
-  panel.querySelector('#workshop-heading').textContent=mode==='locker'?'STORAGE / '+(106+locker):'MU-1 / FABRICATION';
-  updateUI();if(mode==='craft'){selectedSpec=true;showPreview('arm');(boxTarget()||panel.querySelector('.workshop-spec-card')).focus({preventScroll:true});resetCraftView()}else panel.querySelector('#workshop-close').focus();
+  mode=locker===-2?'claw':locker>=0?'locker':'craft';activeLocker=locker>=0?locker:-1;screenOpen=true;panel.hidden=false;
+  panel.classList.toggle('mini',mode!=='craft');
+  panel.querySelector('#workshop-heading').textContent=mode==='claw'?'BROKEN INDUSTRIAL CLAW':mode==='locker'?'STORAGE / '+(106+locker):'MU-1 / FABRICATION';
+  updateUI();if(mode==='craft'){selectedSpec=true;showPreview('arm');(boxTarget()||panel.querySelector('.workshop-spec-card')).focus({preventScroll:true});resetCraftView()}else (panel.querySelector('#claw-strip')||panel.querySelector('#workshop-close')).focus();
  }
  function close(){clearComponentDrag();staged={};installPlaced=false;const servicing=screenOpen&&mode==='craft';screenOpen=false;if(servicing)onServiceEnd();panel.hidden=true;activeLocker=-1;releaseHold()}
  function handle(o){
   if(o.userData.workshopType==='bench'){open();sound('select');return true}
+  if(clawFitted&&clawBlocks(o.userData.workshopType)){notify('CLAW TOO COARSE FOR SMALL ITEMS · FIT THE GRIPPER AT THE MAINTENANCE STATION');sound('select');return true}
   if(o.userData.workshopType==='locker'){setLockerOpen(o.userData.index);open(o.userData.index);sound('select');save();return true}
   if(o.userData.workshopType==='locker-loot'){const index=o.userData.index;const contents=lockerContents[index];const n=contents.findIndex(x=>x.id===o.userData.itemId);if(n<0)return true;if(inventory.length>=20){notify('SALVAGE CAPACITY FULL');return true}const found=contents.splice(n,1)[0];inventory.push(found);if(found.type==='card')onAccessCard(true);refreshLockerModels();notify(found.type==='card'?'WORKER ID CARD RECOVERED · I TO INSPECT':'RECOVERED · '+catalogue[found.type].name+' ×1');sound('collect');updateUI();save();return true}
-  if(o.userData.workshopType==='broken-claw'){if(clawSalvaged)return true;if(inventory.length>16){notify('SALVAGE INVENTORY FULL');return true}clawSalvaged=true;for(const type of ['gear','chip','wire'])inventory.push(generate(type));scene.remove(o);const i=interactables.indexOf(o);if(i>=0)interactables.splice(i,1);notify('CLAW DISMANTLED · SALVAGED: GEARS ×1, CONTROL CHIP ×1, WIRING LOOM ×1');sound('collect');updateUI();save();return true}
+  if(o.userData.workshopType==='broken-claw'){if(clawSalvaged||clawRecovered)return true;open(-2);sound('select');return true}
   if(o.userData.workshopType==='shard'){specUnlocked=true;specReleased=false;setShardVisible();notify('FABRICATION SPEC UNLOCKED');sound('collect');updateUI();save();return true}
   if(o.userData.workshopType==='loose'){
    if(o.userData.kind==='cell'){setCellCount(cellCount()+1);notify('FUEL CELL RECOVERED · 1.8 KG')}else if(inventory.length<20){inventory.push(o.userData.item);notify('RECOVERED · '+catalogue[o.userData.item.type].name+' ×1');if(o.userData.item.type==='card')onAccessCard(true)}else{notify('SALVAGE INVENTORY FULL');return true}
@@ -384,12 +390,72 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
   }
   return false;
  }
+ function removeFloorClaw(){scene.remove(brokenClaw);const i=interactables.indexOf(brokenClaw);if(i>=0)interactables.splice(i,1)}
+ // Strip: the claw's gears, control chip and wiring loom feed the Access Probe. Works on the floor claw or an unrepaired recovered one.
+ function stripClaw(){
+  const carried=inventory.findIndex(i=>i.type==='claw');
+  if(clawSalvaged||clawRepaired||(clawRecovered&&carried<0))return false;
+  if(inventory.length-(carried>=0?1:0)+CLAW_STRIP_PARTS.length>20){notify('SALVAGE INVENTORY FULL');return false}
+  if(carried>=0)inventory.splice(carried,1);else removeFloorClaw();
+  clawSalvaged=true;clawRecovered=false;for(const type of CLAW_STRIP_PARTS)inventory.push(generate(type));
+  if(mode==='claw')close();notify('CLAW DISMANTLED · SALVAGED: GEARS ×1, CONTROL CHIP ×1, WIRING LOOM ×1');sound('collect');updateUI();save();return true;
+ }
+ // Recover whole: a heavy part that the maintenance station can repair and fit in place of the gripper.
+ function recoverClaw(){
+  if(clawSalvaged||clawRecovered)return false;
+  if(inventory.length>=20){notify('SALVAGE INVENTORY FULL');return false}
+  removeFloorClaw();clawRecovered=true;inventory.push({id:'industrial-claw',type:'claw'});
+  if(mode==='claw')close();notify('INDUSTRIAL CLAW RECOVERED · 6.5 KG · REPAIR IT AT THE MAINTENANCE STATION');sound('collect');updateUI();save();return true;
+ }
+ function atStation(){return screenOpen&&mode==='craft'&&isPowered()&&Math.hypot(robot.position.x-workbench.position.x,robot.position.z-workbench.position.z)<2.5}
+ function repairClaw(){
+  if(!clawRecovered||clawRepaired||!atStation()||!canRepairClaw(inventory))return false;
+  inventory=consumeRepairParts(inventory);clawRepaired=true;
+  notify('CLAW REPAIRED · NEW SERVO AND LOOM FITTED');sound('equip');updateUI();save();return true;
+ }
+ // Swapping is a real replacement: the part taken off goes into inventory, the part fitted leaves it.
+ function fitClaw(){
+  const i=inventory.findIndex(x=>x.type==='claw');
+  if(!clawRepaired||clawFitted||i<0||!atStation())return false;
+  inventory.splice(i,1);inventory.push({id:'standard-gripper',type:'gripper'});clawFitted=true;
+  notify('INDUSTRIAL CLAW FITTED · GRIPPER STOWED');sound('equip');updateUI();save();return true;
+ }
+ function fitGripper(){
+  const i=inventory.findIndex(x=>x.type==='gripper');
+  if(!clawFitted||i<0||!atStation())return false;
+  inventory.splice(i,1);inventory.push({id:'industrial-claw',type:'claw'});clawFitted=false;
+  notify('GRIPPER REFITTED · CLAW STOWED');sound('equip');updateUI();save();return true;
+ }
+ function renderClawChoice(){
+  const mini=panel.querySelector('#workshop-mini');
+  if(mode!=='claw'){if(mini.dataset.claw){mini.innerHTML='<p>The door is open. Physical components can be picked up with E.</p><div id="workshop-locker"></div>';delete mini.dataset.claw}return}
+  mini.dataset.claw='1';mini.replaceChildren();
+  const p=document.createElement('p');p.textContent='A yellow industrial claw, seized at the wrist. Its gears, control chip and wiring could build something new, or the whole claw could be repaired and fitted to MU-1.';
+  const strip=document.createElement('button');strip.id='claw-strip';strip.type='button';strip.textContent='STRIP FOR PARTS · GEARS, CHIP, WIRING';strip.onclick=stripClaw;
+  const keep=document.createElement('button');keep.id='claw-recover';keep.type='button';keep.textContent='RECOVER WHOLE · 6.5 KG · REFIT LATER';keep.onclick=recoverClaw;
+  mini.append(p,strip,keep);
+ }
+ function renderMount(spec){
+  const box=document.createElement('div');box.className='workshop-spec-card mount-card unlocked';
+  const name=document.createElement('strong');name.textContent='MANIPULATOR MOUNT';
+  const fitted=document.createElement('small');fitted.className='craft-status ready';fitted.textContent=clawFitted?'FITTED: INDUSTRIAL CLAW · SLOWER, HEAVIER DRAIN, CAN FORCE DOORS':'FITTED: STANDARD GRIPPER'+(probeInstalled?' · ACCESS PROBE':'');
+  box.append(name,fitted);
+  const add=(id,text,fn,enabled)=>{const b=document.createElement('button');b.id=id;b.type='button';b.textContent=text;b.disabled=!enabled;b.onclick=fn;box.append(b)};
+  if(clawRecovered&&!clawRepaired){
+   const owned=type=>inventory.filter(i=>i.type===type).length;
+   const need=document.createElement('small');need.textContent='REPAIR NEEDS SERVO MOTOR '+Math.min(owned('motor'),CLAW_REPAIR.motor)+'/'+CLAW_REPAIR.motor+' · WIRING LOOM '+Math.min(owned('wire'),CLAW_REPAIR.wire)+'/'+CLAW_REPAIR.wire+(isPowered()?'':' · AUXILIARY POWER REQUIRED');box.append(need);
+   add('repair-claw','REPAIR INDUSTRIAL CLAW',repairClaw,canRepairClaw(inventory)&&isPowered());
+   add('strip-claw','STRIP CLAW FOR PARTS INSTEAD',stripClaw,true);
+  }else if(clawRepaired&&!clawFitted)add('fit-claw','FIT CLAW · REPLACES THE GRIPPER',fitClaw,isPowered());
+  else if(clawFitted)add('fit-gripper','REFIT STANDARD GRIPPER · STOWS THE CLAW',fitGripper,isPowered());
+  spec.append(box);
+ }
  panel.addEventListener('keydown',e=>{if(e.key==='Enter'&&selectedSpec&&mode==='craft'&&e.target===panel){e.preventDefault();fabricate()}});
  function releaseSpec(){if(specUnlocked)return 'SPEC ALREADY RECOVERED';if(specReleased)return 'SHARD WAITING AT TERMINAL OUTPUT';specReleased=true;setShardVisible();notify('FABRICATION SHARD EJECTED');save();return 'FABRICATION SHARD EJECTED · RECOVER FROM TERMINAL OUTPUT'}
- function serialize(){return {seed,inventory,lockerContents,opened,specReleased,specUnlocked,probeInstalled,probeCrafted,clawSalvaged,loose:loose.map(o=>({x:o.userData.x,z:o.userData.z,item:o.userData.item,kind:o.userData.kind}))}}
- function restore(data){if(!data||typeof data!=='object'){startFresh();return;}seed=Number.isInteger(data.seed)?data.seed:12345;inventory=Array.isArray(data.inventory)?data.inventory.filter(i=>catalogue[i.type]).slice(0,20):[];lockerContents=Array.isArray(data.lockerContents)?Array.from({length:4},(_,i)=>data.lockerContents[i]||[]):[[],[],[],[]];opened=Array.isArray(data.opened)?data.opened.slice(0,4):[false,false,false,false];specReleased=!!data.specReleased;specUnlocked=!!data.specUnlocked;probeInstalled=!!data.probeInstalled;probeCrafted=!!data.probeCrafted||probeInstalled;staged={};installPlaced=false;clawSalvaged=!!data.clawSalvaged;if(inventory.some(i=>i.type==='card'))onAccessCard(true);if(clawSalvaged){scene.remove(brokenClaw);const n=interactables.indexOf(brokenClaw);if(n>=0)interactables.splice(n,1)}for(const o of [...loose])removeLoose(o);for(const p of Array.isArray(data.loose)?data.loose:[]){if(Number.isFinite(p.x)&&Number.isFinite(p.z))createLoose(p.item,p.x,p.z,p.kind)}setShardVisible();refreshLockerModels();for(let i=0;i<4;i++)if(opened[i])setLockerOpen(i);updateUI()}
+ function serialize(){return {seed,inventory,lockerContents,opened,specReleased,specUnlocked,probeInstalled,probeCrafted,clawSalvaged,clawRecovered,clawRepaired,clawFitted,loose:loose.map(o=>({x:o.userData.x,z:o.userData.z,item:o.userData.item,kind:o.userData.kind}))}}
+ function restore(data){if(!data||typeof data!=='object'){startFresh();return;}seed=Number.isInteger(data.seed)?data.seed:12345;inventory=Array.isArray(data.inventory)?data.inventory.filter(i=>catalogue[i.type]).slice(0,20):[];lockerContents=Array.isArray(data.lockerContents)?Array.from({length:4},(_,i)=>data.lockerContents[i]||[]):[[],[],[],[]];opened=Array.isArray(data.opened)?data.opened.slice(0,4):[false,false,false,false];specReleased=!!data.specReleased;specUnlocked=!!data.specUnlocked;probeInstalled=!!data.probeInstalled;probeCrafted=!!data.probeCrafted||probeInstalled;staged={};installPlaced=false;clawSalvaged=!!data.clawSalvaged;clawRecovered=!clawSalvaged&&!!data.clawRecovered;clawRepaired=clawRecovered&&!!data.clawRepaired;clawFitted=clawRepaired&&!!data.clawFitted;if(inventory.some(i=>i.type==='card'))onAccessCard(true);if(clawSalvaged||clawRecovered){scene.remove(brokenClaw);const n=interactables.indexOf(brokenClaw);if(n>=0)interactables.splice(n,1)}else if(!interactables.includes(brokenClaw)){scene.add(brokenClaw);interactables.push(brokenClaw)}for(const o of [...loose])removeLoose(o);for(const p of Array.isArray(data.loose)?data.loose:[]){if(Number.isFinite(p.x)&&Number.isFinite(p.z))createLoose(p.item,p.x,p.z,p.kind)}setShardVisible();refreshLockerModels();for(let i=0;i<4;i++)if(opened[i])setLockerOpen(i);updateUI()}
  function update(dt){if(!isPowered())releaseHold();if(screenOpen&&mode==='craft'){previewAngle+=dt*.5;previewModel.rotation.y=previewAngle;const width=previewCanvas.clientWidth,height=previewCanvas.clientHeight;if(width&&height){previewRenderer.setSize(width,height,false);previewCamera.aspect=width/height;previewCamera.updateProjectionMatrix();previewRenderer.render(previewScene,previewCamera);previewCanvas.width=width;previewCanvas.height=height;previewCtx.drawImage(previewRenderer.domElement,0,0,width,height)}if(craftHolding&&craftAvailable()){craftProgress+=dt;const bar=panel.querySelector('.workshop-hold i');if(bar)bar.style.width=Math.min(100,craftProgress/1.25*100)+'%';if(craftProgress>=1.25)fabricate()}}for(let i=0;i<lockerDoors.length;i++){const desired=opened[i]?-1.55:0;lockerDoors[i].rotation.y=THREE.MathUtils.damp(lockerDoors[i].rotation.y,desired,7,dt)}for(const o of loose){if(o.position.y<=0&&o.userData.velocity===undefined)continue;const v=(o.userData.velocity||0)-9.8*dt;o.position.y+=v*dt;if(o.position.y<=0){o.position.y=0;const bounce=-v*.16;if(bounce>.24)o.userData.velocity=bounce;else delete o.userData.velocity}else o.userData.velocity=v}}
- function hint(){if(!specUnlocked)return specReleased?'Collect the specification shard from the terminal.':'Export the Access Probe specification from the terminal.';return !clawSalvaged?'Dismantle the broken Industrial Claw near the repair bay.':probeInstalled?'Use your Access Probe at the exit socket.':'Fabricate the Access Probe beneath the maintenance arm.'}
+ function hint(){if(!specUnlocked)return specReleased?'Collect the specification shard from the terminal.':'Export the Access Probe specification from the terminal.';return clawFitted?'Brace the fitted claw against the exit door leaves and force them.':(!clawSalvaged&&!clawRecovered)?'Dismantle the broken Industrial Claw near the repair bay.':probeInstalled?'Use your Access Probe at the exit socket.':'Fabricate the Access Probe beneath the maintenance arm.'}
  startFresh();
- return {makePartModel,open,close,handle,releaseSpec,serialize,restore,hint,updateUI,update,mass,get hasCraftedProbe(){return probeCrafted},installProbe,get isOpen(){return screenOpen&&mode==='craft'},get miniOpen(){return screenOpen&&mode==='locker'},get progress(){return {specUnlocked,specReleased,probeCrafted,hasProbe:probeInstalled,salvagedClaw:clawSalvaged,recipeReady:recipeStatus(inventory).every(i=>!i.missing)}},get specUnlocked(){return specUnlocked},get hasProbe(){return probeInstalled},get salvagedClaw(){return clawSalvaged}};
+ return {makePartModel,open,close,handle,releaseSpec,serialize,restore,hint,updateUI,update,mass,get hasCraftedProbe(){return probeCrafted},installProbe,get isOpen(){return screenOpen&&mode==='craft'},get miniOpen(){return screenOpen&&(mode==='locker'||mode==='claw')},get progress(){return {specUnlocked,specReleased,probeCrafted,hasProbe:probeInstalled,salvagedClaw:clawSalvaged,clawRecovered,clawRepaired,clawFitted,recipeReady:recipeStatus(inventory).every(i=>!i.missing)}},get specUnlocked(){return specUnlocked},get hasProbe(){return probeInstalled},get salvagedClaw(){return clawSalvaged},get clawFitted(){return clawFitted},stripClaw,recoverClaw,repairClaw,fitClaw,fitGripper};
 }

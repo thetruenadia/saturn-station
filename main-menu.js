@@ -21,7 +21,7 @@ export function createMainMenu({
   frame.id = 'station-main-menu';
   frame.title = `${GAME_TITLE} main menu`;
   frame.allow = 'autoplay';
-  frame.src = './station-menu.html?v=release1';
+  frame.src = './station-menu.html?v=pallas1';
   frame.hidden = true;
 
   frame.style.cssText =
