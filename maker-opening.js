@@ -94,6 +94,9 @@ export function createMakerOpening({scene,robot,leftLeaf,rightLeaf,viewport,onCo
   box(leg,[.3,.08,.46],rust,[0,-.92,.1]);
   legs.push(leg);
  }
+ // Seated lower chassis stays in view while the optical camera remains immobile.
+ const lap=new THREE.Group();lap.position.set(robot.position.x,.25,robot.position.z);lap.rotation.y=Math.atan2(11,-9.5);scene.add(lap);
+ for(const side of [-1,1]){box(lap,[.22,.24,.55],rust,[side*.28,0,.38]);box(lap,[.24,.3,.25],dark,[side*.28,-.08,.66]);}
  const tool=box(arms[1],[.07,.46,.08],steel,[.03,-1.1,.12]);tool.rotation.set(.3,0,.35);
  box(arms[1],[.1,.1,.12],rust,[.06,-1.3,.16],[.3,0,.35]);
  // The existing door opens onto a short service passage, visible only through its aperture.

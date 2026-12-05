@@ -35,6 +35,10 @@ test('the Maker figure builds and animates through the cutscene without errors',
  assert(meshes>55,'Maker figure should be built from its full set of parts, got '+meshes);
  for(const t of [0,.5,6,13,19,24,26,30])opening.update(t===0?0:.5);
  assert.equal(opening.active,true);
+ // Finishing and skipping touch every object the cutscene owns: a part dropped from the
+ // build would only show up here, as the ReferenceError the player sees on startup.
+ opening.skip();
+ assert.equal(opening.active,false);
 });
 
 test('the Maker keeps a silhouette that is taller than it is wide',()=>{
