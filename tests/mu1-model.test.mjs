@@ -32,7 +32,7 @@ test('MU-1 keeps the silhouette the art direction describes',()=>{
  // "horizontal elongated worn sage chassis" and "two-legged walker": wider than tall it is not,
  // but the chassis itself must stay long and low rather than becoming an upright torso.
  // Measure the hull without the arms that hang off it.
- for(const arm of [mu1.originalArm,mu1.mountedArm])arm.removeFromParent();
+ for(const arm of [mu1.originalArm,mu1.mountedArm,mu1.clawArm])arm.removeFromParent();
  mu1.robot.updateMatrixWorld(true);
  const shell=new THREE.Box3().setFromObject(mu1.shell).getSize(new THREE.Vector3());
  assert(shell.z>shell.y*1.5,`chassis stays elongated along the travel axis (z ${shell.z.toFixed(2)} vs y ${shell.y.toFixed(2)})`);

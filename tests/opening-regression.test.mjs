@@ -12,7 +12,8 @@ function chunk(from,to){return source.slice(source.indexOf(from),source.indexOf(
 function element(){return {dataset:{},textContent:'',innerHTML:'',children:[],nextElementSibling:{},classList:{toggle(){},add(){},remove(){},contains(){return false}},setAttribute(){},append(...x){this.children.push(...x)},replaceChildren(){this.children=[]},addEventListener(){}};}
 function setup(){
  const elements=new Map();const doc={querySelector(s){if(!elements.has(s))elements.set(s,element());return elements.get(s)},createElement:element};
- const c=vm.createContext({referenceAssets:{colliders:ROOM_COLLIDERS},hallActive:false,document:doc,hasNote:false,hasArm:false,armEquipped:false,hasCell:false,usedCell:false,cellCount:0,itemType:null,mountedArm:{visible:false},previewMountedArm:{visible:false},previewRobot:{getObjectByName(){return {visible:false}}},doorAccessProbe:{visible:false},chooseInspection(){},saveProgress(){return true},say(){},notify(){},task:{textContent:''},terminalStatus:{},powerOn:true,doorOpening:false,doorOpen:false,terminalBooted:false,terminalOpen:true,workshop:{hasProbe:false},terminalOutput:{},hatch:{userData:{}},leftLeaf:{position:{x:0}},rightLeaf:{position:{x:0}},generatorLever:{rotation:{}},phosphor:{},terminalScreen:{},terminalLamp:{},terminalDark:{},performance:{now:()=>0},setStationPower(value){c.powerOn=value;if(!value){c.terminalBooted=false;c.terminalOpen=false;c.terminalUI.session.powerOff()}},hideTerminal(){c.terminalOpen=false},robot:{position:{x:0,z:0}}});
+ const c=vm.createContext({referenceAssets:{colliders:ROOM_COLLIDERS},hallActive:false,document:doc,hasNote:false,hasArm:false,armEquipped:false,hasCell:false,usedCell:false,cellCount:0,itemType:null,mountedArm:{visible:false},previewMountedArm:{visible:false},originalArm:{visible:true},clawArm:{visible:false},previewRobot:{getObjectByName(){return {visible:false}}},doorAccessProbe:{visible:false},chooseInspection(){},saveProgress(){return true},say(){},notify(){},task:{textContent:''},terminalStatus:{},powerOn:true,doorOpening:false,doorOpen:false,terminalBooted:false,terminalOpen:true,workshop:{hasProbe:false,clawFitted:false},terminalOutput:{},hatch:{userData:{}},leftLeaf:{position:{x:0}},rightLeaf:{position:{x:0}},generatorLever:{rotation:{}},phosphor:{},terminalScreen:{},terminalLamp:{},terminalDark:{},performance:{now:()=>0},setStationPower(value){c.powerOn=value;if(!value){c.terminalBooted=false;c.terminalOpen=false;c.terminalUI.session.powerOff()}},hideTerminal(){c.terminalOpen=false},robot:{position:{x:0,z:0}}});
+ vm.runInContext(chunk('function syncClawMount','function setCellCount'),c);
  vm.runInContext(chunk('function itemIcon','function openInventory'),c);
  vm.runInContext(chunk('function equipArm','const armSlot='),c);
  vm.runInContext(chunk('function updateTerminalStatus','function showTerminal'),c);
@@ -32,3 +33,16 @@ test('terminal rejects open without generator power',()=>{const {c}=setup();c.te
 test('solid props and room bounds block movement, clear floor remains traversable',()=>{const {c}=setup();assert.equal(c.canOccupy(ROOM_LAYOUT.generator.x,ROOM_LAYOUT.generator.z),false);assert.equal(c.canOccupy(-9,2.2),false);assert.equal(c.canOccupy(13,0),false);assert.equal(c.canOccupy(0,0),true);c.robot.position={x:0,z:0};c.moveRobot(.05,.05);assert.equal(c.robot.position.x,.05);});
 test('axis collision permits sliding alongside the work-arm base',()=>{const {c}=setup();c.robot.position={x:-7.5,z:2.2};c.moveRobot(-.1,.1);assert.equal(c.robot.position.x,-7.5);assert.equal(c.robot.position.z,2.3000000000000003);});
 
+
+test('fitting the claw swaps the left mount and leaves the factory arm alone',()=>{
+ const {c,e}=setup();
+ c.hasArm=c.armEquipped=true;c.updateInventory();
+ assert.equal(c.mountedArm.visible,true,'the right-hand manipulator is equipped');
+ c.workshop.clawFitted=true;c.updateInventory();
+ assert.equal(c.clawArm.visible,true);
+ assert.equal(c.originalArm.visible,false,'the claw takes the gripper mount');
+ assert.equal(c.mountedArm.visible,true,'and takes nothing from the other arm');
+ c.workshop.clawFitted=false;c.updateInventory();
+ assert.equal(c.originalArm.visible,true);
+ assert.equal(c.clawArm.visible,false);
+});

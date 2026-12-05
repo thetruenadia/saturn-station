@@ -107,6 +107,26 @@ const body=new THREE.Group();robot.add(body);
  }
  mountedArm.visible=false;
 
+ // The recovered industrial claw, fitted in place of the left gripper. It is a
+ // heavy yard tool, not a service hand: a thick wrist, a short boom and three
+ // coarse fingers. Hidden until the claw is actually fitted at the station.
+ const clawArm=new THREE.Group();clawArm.name='industrial-claw-arm';
+ clawArm.position.copy(originalArm.position);shell.add(clawArm);
+ cylinder(clawArm,.24,.24,.36,factoryBlack,0,0,0,Math.PI/2);
+ const clawBoom=box(clawArm,.26,.62,.3,factoryYellow,-.14,-.36,.02);clawBoom.rotation.z=-.24;
+ for(let i=0;i<3;i++){const stripe=box(clawArm,.27,.07,.31,factoryBlack,-.14,-.2-i*.17,.02);stripe.rotation.z=-.24}
+ cylinder(clawArm,.18,.18,.32,factorySteel,-.26,-.7,.04,Math.PI/2);
+ const clawFore=box(clawArm,.28,.5,.28,factoryYellow,-.3,-1,.06);clawFore.rotation.z=.1;
+ box(clawArm,.36,.2,.3,factoryBlack,-.32,-1.3,.06);
+ const clawFingers=[];
+ for(const a of [0,2.1,4.2]){
+  const finger=new THREE.Group();finger.position.set(-.32,-1.4,.06);finger.rotation.y=a;clawArm.add(finger);
+  const upper=box(finger,.1,.3,.11,factorySteel,0,-.12,.11);upper.rotation.x=.3;
+  const tip=box(finger,.08,.18,.09,factoryBlack,0,-.3,.1);tip.rotation.x=-.42;
+  clawFingers.push(finger);
+ }
+ clawArm.visible=false;
+
  // Main load-bearing chassis is narrow in height and extended along the travel axis.
  wedge(shell,'Main low-profile cast wedge',[
   [-1.02,.49,-.23,.26,-.06],[-.77,.58,-.27,.35,-.04],
@@ -264,7 +284,7 @@ const body=new THREE.Group();robot.add(body);
    const rivet=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),rawSteel);
    rivet.position.set(side*.84,-.20,-.34+i*.28);shell.add(rivet);
  }
-return {robot,body,shell,legs,originalArm,originalJaws,originalFore,originalUpper,mountedArm,factoryUpper,factoryFore,doorAccessProbe,opticLight,optic,sensor,service,manipulator,
+return {robot,body,shell,legs,originalArm,clawArm,clawFingers,originalJaws,originalFore,originalUpper,mountedArm,factoryUpper,factoryFore,doorAccessProbe,opticLight,optic,sensor,service,manipulator,
  materials:{sage,sageLight,sageDark,gunmetal,jointMetal,rawSteel,rubber,rust,brass,stencil,opticGlass,blackGlass},
  helpers:{bodyBox,cylX,rodBetween,beam,tube,label,hazardMark,wedge}};
 }

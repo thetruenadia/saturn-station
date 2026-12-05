@@ -2,10 +2,10 @@ import {createBackgroundMusic} from './background-music.js?v=menu-music3';
 import {ROOM_LAYOUT,OBSERVATION_PORT} from './room-layout.js?v=window3';
 import {installRoomStory} from './room-story.js?v=matte2';
 import {createObservationView} from './observation-view.js?v=window3';
-import {openingDirective,createControlGuide} from './opening-guidance.js?v=box2';
+import {openingDirective,createControlGuide} from './opening-guidance.js?v=claw2';
 import {createAccessProbe} from './access-probe.js?v=polish1';
-import {createMaintenanceUnit,MU1_SCALE,MU1_EYE} from './mu1-model.js?v=scale1';
-import {SERVICE_POSITION} from './workshop-rules.js?v=polish1';
+import {createMaintenanceUnit,MU1_SCALE,MU1_EYE} from './mu1-model.js?v=claw2';
+import {SERVICE_POSITION,CLAW_HANDLING,clawDrain} from './workshop-rules.js?v=claw2';
 import {createMainMenu} from './main-menu.js?v=pallas1';
 import {consumeLaunch} from './menu-saves.js?v=menu1';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -15,7 +15,7 @@ import {installReferenceAssets} from './reference-assets.js?v=window3';
 import { applyArtDirection } from './station-art.js?v=etna1';
 
 import {createMakerOpening} from './maker-opening.js?v=model1';
-import {createWorkshopSystem} from './workshop-system.js?v=box3';
+import {createWorkshopSystem} from './workshop-system.js?v=claw2';
 import {createGeneratorHall} from './generator-hall.js?v=2';
 
 let opening,mainMenu,observation,roomStory,generatorHall;let hallActive=false,tutorialWalked=false,tutorialLooked=false;
@@ -285,7 +285,7 @@ terminal.userData={name:'CONTROL TERMINAL',x:ROOM_LAYOUT.terminal.x,z:ROOM_LAYOU
 // machine from the same code. Nothing about the model changed in the move.
 const mu1=createMaintenanceUnit({THREE,box,cylinder,mat,wornPaint,createAccessProbe});
 scene.add(mu1.robot);
-const {robot,body,shell,legs,originalArm,originalJaws,originalFore,mountedArm,factoryFore,doorAccessProbe,opticLight}=mu1;
+const {robot,body,shell,legs,originalArm,clawArm,originalJaws,originalFore,mountedArm,factoryFore,doorAccessProbe,opticLight}=mu1;
 const {bodyBox,cylX,rodBetween,beam,tube,label,hazardMark}=mu1.helpers;
 robot.position.set(-9,0,6);controls.target.set(-9,MU1_EYE,6);camera.position.set(3,16,18);controls.update();robot.rotation.y=Math.PI*.18;
 // Selective ink outlines: hard structural silhouettes, not a black wireframe on every triangle.
@@ -316,6 +316,18 @@ const terminalUI=createTerminalBrowser({
  onBoot(){terminalBooted=true;refreshDirective();saveProgress()},onCommand:terminalCommand,onSave:saveProgress,
  readNote:()=>hasNote,sound:playSound,onSpec:()=>workshop.releaseSpec()
 });
+// The claw takes the left mount, where the gripper and its access probe live.
+// The right-hand factory manipulator is untouched by it, which is why fitting
+// the claw costs MU-1 nothing she does with that other arm.
+function syncClawMount(){
+ const fitted=!!workshop?.clawFitted;
+ originalArm.visible=!fitted;clawArm.visible=fitted;
+ for(const [name,visible] of [['original-arm',!fitted],['industrial-claw-arm',fitted]]){
+  const part=previewRobot?.getObjectByName(name);if(part)part.visible=visible;
+ }
+ const label=document.querySelector('#arm-hot')?.parentElement?.querySelector('small');
+ if(label)label.textContent=fitted?'CLAW':'GRIPPER';
+}
 function setCellCount(n){cellCount=Math.max(0,Math.floor(n));hasCell=cellCount>0;usedCell=!hasCell;updateInventory()}
 workshop=createWorkshopSystem({THREE,scene,robot,interactables,colliders:referenceAssets.colliders,notify,sound:playSound,save(){refreshDirective();return saveProgress()},cellCount:()=>cellCount,setCellCount,isPowered:()=>powerOn,onService:beginServicing,onServiceEnd:endServicing,onCraftProbe(){return !workshop.hasProbe},onAccessCard(value){hasNote=value;updateInventory()},armModel:originalArm,stationModel:referenceAssets.workArm,salvageModel:arm});
 function updateTerminalStatus(){terminalUI.setStatus('AUXILIARY GRID: '+(powerOn?'ONLINE':'OFFLINE')+' / DOOR: '+(doorOpen?'OPEN':doorOpening?'OPENING':'SEALED')+' / MU-1 LINK: ACTIVE')}
@@ -380,6 +392,7 @@ function updateInventory(){
  document.querySelector('#arm-hot').innerHTML=armEquipped?itemIcon('arm'):'';
  document.querySelector('#cell-icon').innerHTML=cellCount>0?itemIcon('cell'):'';
  mountedArm.visible=hasArm&&armEquipped;previewMountedArm.visible=hasArm&&armEquipped;
+ syncClawMount();
  chooseInspection(itemType);
  const grid=document.querySelector('#inventory-items');grid.replaceChildren();
  for(let i=0;i<20;i++){
@@ -444,7 +457,15 @@ else if(id==='MAINTENANCE NOTE'){notify('PERSONAL NOTE · STATION ACCESS REQUIRE
 else if(id==='LOCK-SERVICE MANIPULATOR'){notify('PART REPLACEMENT REQUIRES A SERVICE BAY')}
 else if(id==='SEALED SERVICE CASE'){if(!caseOpen){caseOpen=true;lidPivot.rotation.x=-1.35;cell.visible=true;say('SERVICE CASE RELEASED.');task.textContent='Recover the portable power cell from the open case.';notify('LOCK RELEASED')}else if(!caseCellTaken){caseCellTaken=true;setCellCount(cellCount+1);cell.visible=false;say('PORTABLE POWER CELL RECOVERED.');task.textContent='Use the power cell to restore internal charge.';updateInventory();notify('POWER CELL ACQUIRED')}}
 else if(id==='AUXILIARY POWER DISTRIBUTION'){setStationPower(true);say('GENERATOR SWITCH ENGAGED. TERMINAL POWER AVAILABLE.');task.textContent='Access the powered terminal.';notify('GENERATOR ONLINE')}
-else if(id==='CONTROL TERMINAL'){if(!powerOn){notify('TERMINAL OFFLINE');return}showTerminal()}else if(id==='MAINTENANCE EXIT'){if(doorOpen)enterGeneratorHall();else if(!workshop.hasProbe)notify(workshop.hasCraftedProbe?'PROBE IN INVENTORY · INSTALL IT AT THE MAINTENANCE STATION FIRST':'DOOR SOCKET REQUIRES ACCESS PROBE');else if(!powerOn)notify('RESTORE POWER FIRST');else{doorOpening=true;hatch.userData.openStarted=performance.now();notify('ACCESS PROBE ENGAGED · DOOR UNLOCKING');saveProgress()}}
+else if(id==='CONTROL TERMINAL'){if(!powerOn){notify('TERMINAL OFFLINE');return}showTerminal()}else if(id==='MAINTENANCE EXIT'){if(doorOpen)enterGeneratorHall();
+else if(workshop.clawFitted){
+ // Forcing is mechanical work, and it is charged for as work: a one-off cost
+ // paid out of the battery, refused outright if the charge is not there.
+ if(!powerOn)notify('RESTORE POWER FIRST');
+ else if(charge<CLAW_HANDLING.forceCost)notify('INSUFFICIENT CHARGE TO FORCE THE DOOR · '+CLAW_HANDLING.forceCost+'% REQUIRED');
+ else{charge-=CLAW_HANDLING.forceCost;updateCharge();doorOpening=true;hatch.userData.openStarted=performance.now();notify('INDUSTRIAL CLAW FORCING THE DOOR · −'+CLAW_HANDLING.forceCost+'% CHARGE');saveProgress()}
+}
+else if(!workshop.hasProbe)notify(workshop.hasCraftedProbe?'PROBE IN INVENTORY · INSTALL IT AT THE MAINTENANCE STATION FIRST':'DOOR SOCKET REQUIRES ACCESS PROBE');else if(!powerOn)notify('RESTORE POWER FIRST');else{doorOpening=true;hatch.userData.openStarted=performance.now();notify('ACCESS PROBE ENGAGED · DOOR UNLOCKING');saveProgress()}}
 }
 // Nearby item readout and small projected E key above interactable objects.
 const nearbyPanel=document.querySelector('#nearby-panel');
@@ -686,7 +707,7 @@ function interactionHint(o){
  if(o.userData.workshopType==='bench')return 'OPEN WORKSHOP';
  if(o.userData.workshopType==='shard')return 'RECOVER SPEC SHARD';
  if(o.userData.workshopType==='loose'||o.userData.workshopType==='locker-loot')return 'RECOVER ITEM';
-  if(o.userData.workshopType==='broken-claw')return 'DISMANTLE BROKEN CLAW';
+  if(o.userData.workshopType==='broken-claw')return 'EXAMINE BROKEN CLAW';
  const id=o.userData.name;
  if(id==='MAINTENANCE NOTE')return 'READ MAINTENANCE NOTE';
  if(id==='LOCK-SERVICE MANIPULATOR')return 'BODY PART · SERVICE BAY REQUIRED';
@@ -873,7 +894,7 @@ const desiredFocus=workshop.isOpen?new THREE.Vector3(-5.3,1.3,2.2):new THREE.Vec
 const followDelta=desiredFocus.sub(controls.target).multiplyScalar(1-Math.exp(-dt*4));
 controls.target.add(followDelta);camera.position.add(followDelta);
 controls.update();if(inventory.classList.contains('open')){renderInventoryPreview();renderItemInspection(dt)}if(!paused&&!ended&&!terminalOpen&&!inventory.classList.contains('open')&&!devConsole.classList.contains('open')){let mx=(keys.d?1:0)-(keys.a?1:0),mz=(keys.s?1:0)-(keys.w?1:0);if(firstPerson){const f=-mz,r=mx;mx=Math.sin(lookHeading)*f+Math.cos(lookHeading)*r;mz=Math.cos(lookHeading)*f-Math.sin(lookHeading)*r;}const len=Math.hypot(mx,mz);const wantsMove=len>0&&!pickup&&!workshop.isOpen;
-const targetSpeed=wantsMove?2.25*Math.max(.72,1-(workshop.mass()+cellCount*1.8)*.006):0;
+const targetSpeed=wantsMove?2.25*Math.max(.72,1-(workshop.mass()+cellCount*1.8)*.006)*(workshop.clawFitted?CLAW_HANDLING.speed:1):0;
 // Inertial acceleration and braking make the chassis feel mechanically heavy.
 gaitVelocity=THREE.MathUtils.damp(gaitVelocity,targetSpeed,wantsMove?6.2:8.5,dt);
 gaitWeight=THREE.MathUtils.damp(gaitWeight,wantsMove?1:0,wantsMove?3.0:5.0,dt);
@@ -886,12 +907,16 @@ walkTime+=dt*4.8*(gaitVelocity/1.5);
 animateGait(dt,gaitWeight>.06);
 interactionPulse=Math.max(0,interactionPulse-dt*2.7);
 const reach=pickup?Math.sin(Math.min(1,pickup.time/1.9)*Math.PI):Math.sin((1-interactionPulse)*Math.PI)*Math.min(1,interactionPulse*2);
-const working=armEquipped?mountedArm:originalArm;
+const clawOn=!!workshop.clawFitted;
+const working=clawOn?clawArm:armEquipped?mountedArm:originalArm;
 const tinkering=workshop.isOpen&&!paused?Math.sin(performance.now()*.009):0;
 originalArm.rotation.x=THREE.MathUtils.damp(originalArm.rotation.x,working===originalArm?(-reach*.9-tinkering*.3):0,11,dt);
 originalArm.rotation.z=THREE.MathUtils.damp(originalArm.rotation.z,working===originalArm?-reach*.3:0,11,dt);
 mountedArm.rotation.x=THREE.MathUtils.damp(mountedArm.rotation.x,working===mountedArm?(-reach*1.1-tinkering*.45):0,11,dt);
 mountedArm.rotation.z=THREE.MathUtils.damp(mountedArm.rotation.z,working===mountedArm?(reach*.3+tinkering*.15):0,11,dt);
+// The claw is heavier than the arm it replaces, so it swings more slowly.
+clawArm.rotation.x=THREE.MathUtils.damp(clawArm.rotation.x,working===clawArm?(-reach*.7-tinkering*.2):0,6.5,dt);
+clawArm.rotation.z=THREE.MathUtils.damp(clawArm.rotation.z,working===clawArm?-reach*.18:0,6.5,dt);
 originalFore.rotation.z=.12+(working===originalArm?reach*.2:0);
 factoryFore.rotation.z=-.12-(working===mountedArm?reach*.24:0);
 const transfer=Math.sin(walkTime);
@@ -904,7 +929,12 @@ body.position.y=THREE.MathUtils.damp(body.position.y,chassisY,8,dt);
 body.rotation.z=THREE.MathUtils.damp(body.rotation.z,chassisRoll,7,dt);
 body.rotation.x=THREE.MathUtils.damp(body.rotation.x,chassisPitch,7,dt);
 }
-if(!paused&&!ended&&!workshop.isOpen&&!godMode&&charge>0){charge=Math.max(0,charge-dt*.1);updateCharge();if(charge===0){notify('POWER DEPLETED');triggerDeath()}}
+if(!paused&&!ended&&!workshop.isOpen&&!godMode&&charge>0){
+ // Baseline draw keeps the systems alive. The claw's extra draw is the cost of
+ // swinging 6.5 kg about, so it scales with how fast she is actually moving and
+ // disappears when she stands still.
+ const travelling=Math.min(1,gaitVelocity/2.25);
+ charge=Math.max(0,charge-dt*(.1+clawDrain(workshop.clawFitted,travelling)));updateCharge();if(charge===0){notify('POWER DEPLETED');triggerDeath()}}
 generatorHall?.update(dt,hallActive);
 if(doorOpening&&!doorOpen){const t=Math.min(1,(performance.now()-hatch.userData.openStarted)/1150);leftLeaf.position.x=-1.85*t;rightLeaf.position.x=1.85*t;if(t>=1){doorOpening=false;doorOpen=true;updateTerminalStatus();task.textContent='Exit door open. Terminal remains available.';notify('DOOR OPEN')}}
 if(firstPerson){firstPersonCamera.position.set(robot.position.x,robot.position.y+2.15*MU1_SCALE+.25,robot.position.z);firstPersonCamera.lookAt(robot.position.x+Math.sin(lookHeading)*Math.cos(lookPitch),robot.position.y+2.15+Math.sin(lookPitch),robot.position.z+Math.cos(lookHeading)*Math.cos(lookPitch));}
