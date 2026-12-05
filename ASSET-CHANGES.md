@@ -43,3 +43,20 @@ Maintenance Sentinel", 5 Dec 2026), matching the Maker character sheet in
 file is the same mesh optimised for the web with gltf-transform (join, weld, simplify at 0.002
 error, 1024px WebP textures, meshopt compression): 660 KB. It is a static T-pose mesh with no
 skeleton and no animations. Check licensing before public release.
+
+## 5 December 2026 — Maker poses
+
+The supplied Maker model has no skeleton, and the owner asked for poses without
+rigging. `tools/bake-maker-poses.mjs` therefore bakes four posed copies of the
+mesh: the arms, legs, spine and neck are rotated about measured joint positions
+with a smooth falloff, and the result is written as its own mesh. The poses are
+`work`, `stand`, `walkA` and `walkB`, in `assets/models/maker-pose-*.glb`.
+
+The mesh is a single welded surface — the coat skirt is fused to the legs — so a
+full running stride tears the skirt into a sheet. The walk stride is small for
+that reason, and a run is not possible from this mesh without a rig.
+
+Only `maker-pose-stand.glb` carries the texture set (660 KB); the other three
+have it stripped (~365 KB each) and share the material at runtime.
+`assets/models/maker-preview.glb` is the unaltered 23.4 MB original and is the
+source the bake reads; nothing in the game loads it.

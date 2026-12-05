@@ -12,7 +12,7 @@ button[aria-pressed=true]{background:#3a4440;border-color:#8ea08f}
 </style></head><body>
 <div id="hud">
   <small>PALLAS / MODEL PREVIEW</small>
-  <select id="model"><option value="mu1">MU-1</option><option value="maker">THE MAKER (BUILT)</option><option value="makerglb">THE MAKER (GLB)</option></select>
+  <select id="model"><option value="mu1">MU-1</option><option value="makerglb">THE MAKER (MODEL, T-POSE)</option><option value="pose:stand">MAKER POSE: STAND</option><option value="pose:work">MAKER POSE: WORKING</option><option value="pose:walkA">MAKER POSE: WALK A</option><option value="pose:walkB">MAKER POSE: WALK B</option></select>
   <button id="spin" aria-pressed="true">TURNTABLE</button>
   <button id="ink" aria-pressed="false">INK EDGES</button>
   <button id="grid" aria-pressed="true">GRID &amp; SCALE</button>
@@ -95,7 +95,13 @@ function addInk(root){
 }
 async function load(which){
  stage.clear();inkMeshes=[];
- if(which==='makerglb'){
+ if(which.startsWith('pose:')){
+  // A baked pose of the imported model, at the height the owner set (1.72 m).
+  const {loadMakerPose}=await import('./maker-model.js?v=pose1');
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const group=await loadMakerPose({THREE,loader,pose:which.slice(5)});
+  stage.add(group);current=group;
+ }else if(which==='makerglb'){
   // An imported model: shown exactly as supplied, only recentred on the floor.
   const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./assets/models/maker.glb');
   const model=gltf.scene;
@@ -106,25 +112,6 @@ async function load(which){
  }else if(which==='mu1'){
   const mu1=createMaintenanceUnit(helpers);
   stage.add(mu1.robot);current=mu1.robot;
- }else{
-  // The Maker is built by the opening cutscene module; the preview borrows the same figure.
-  const {createMakerOpening}=await import('./maker-opening.js?v=story1');
-  const host=new THREE.Group();
-  const stand=new THREE.Group();stand.position.set(0,0,0);host.add(stand);
-  const opening=createMakerOpening({scene:host,robot:stand,leftLeaf:new THREE.Group(),rightLeaf:new THREE.Group(),
-   viewport:document.createElement('div'),onComplete(){},isSoundEnabled:()=>false});
-  opening.update(0);
-  document.querySelector('#maker-opening')?.remove();
-  document.body.classList.remove('opening-active');
-  // Keep only the figure itself: no corridor, lamp or seated chassis in a model preview.
-  // The module adds the figure, the seated chassis, the corridor and a lamp: take the deepest group.
-  let figure=null,best=0;
-  for(const c of host.children){if(c===stand)continue;let n=0;c.traverse(()=>n++);if(n>best){best=n;figure=c}}
-  for(const child of [...host.children])if(child!==figure)host.remove(child);
-  // Show her standing: the cutscene's first pose is a crouch, which is no use for judging form.
-  figure.traverse(o=>{if(!o.isMesh)o.rotation.set(0,0,0)});
-  figure.position.set(0,0,0);
-  stage.add(figure);current=figure;
  }
  addInk(current);
  const bounds=new THREE.Box3().setFromObject(current);const size=bounds.getSize(new THREE.Vector3());
