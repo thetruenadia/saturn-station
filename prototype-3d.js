@@ -1,3 +1,5 @@
+import {installMU1Model} from './mu1-sentinel-rig.js?v=sentinel2';
+import {clone as cloneSkinned} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js';
 import {createBackgroundMusic} from './background-music.js?v=menu-music3';
 import {ROOM_LAYOUT,OBSERVATION_PORT} from './room-layout.js?v=window3';
 import {installRoomStory} from './room-story.js?v=matte2';
@@ -541,6 +543,9 @@ const clock=new THREE.Clock();
 robot.scale.setScalar(.84);
 let gaitVelocity=0;
 let gaitWeight=0;
+let sentinelRig=null;
+try{sentinelRig=await installMU1Model({body,originalArm,mountedArm,probe:doorAccessProbe});}
+catch(error){console.error('MU-1 replacement could not load; using procedural unit.',error);}
 // Inventory preview: cloned idle model, independent of walking animation.
 const previewHost=document.querySelector('#unit-preview');
 const previewScene=new THREE.Scene();
@@ -550,7 +555,7 @@ previewCamera.lookAt(0,1.35,0);
 previewScene.add(new THREE.HemisphereLight(0xb9c8b4,0x293129,2.2));
 const previewLight=new THREE.DirectionalLight(0xf1e7c9,2.6);
 previewLight.position.set(-3,7,5);previewScene.add(previewLight);
-const previewRobot=robot.clone(true);
+const previewRobot=cloneSkinned(robot);
 previewRobot.position.set(0,0,0);previewRobot.rotation.set(0,-.3,0);
 previewScene.add(previewRobot);
 const previewMountedArm=previewRobot.getObjectByName('mounted-service-arm');
@@ -708,7 +713,7 @@ function animatePickup(dt){
  pickup.time+=dt;const t=Math.min(1,pickup.time/1.9);
  originalJaws.forEach(({jaw,side})=>jaw.position.x=-.3+side*(t>.48?.045:.12));
  robot.updateMatrixWorld(true);
- originalArm.localToWorld(pickupHand.set(-.3,-1.4,.06));
+ if(sentinelRig)sentinelRig.hand.getWorldPosition(pickupHand);else originalArm.localToWorld(pickupHand.set(-.3,-1.4,.06));
  if(t>.28){const lift=Math.min(1,(t-.28)/.55);pickup.object.position.lerp(pickupHand,1-Math.exp(-dt*7));pickup.object.rotation.z=THREE.MathUtils.damp(pickup.object.rotation.z,-lift*.65,5,dt)}
  if(t>=1){hasArm=true;removeObject(pickup.object);pickup=null;originalJaws.forEach(({jaw,side})=>jaw.position.x=-.3+side*.1);updateInventory();refreshDirective();saveProgress();playSound('collect');notify('MANIPULATOR STORED · I TO INSPECT')}
 }
@@ -886,6 +891,7 @@ walkTime+=dt*4.8*(gaitVelocity/1.5);
 animateGait(dt,gaitWeight>.06);
 interactionPulse=Math.max(0,interactionPulse-dt*2.7);
 const reach=pickup?Math.sin(Math.min(1,pickup.time/1.9)*Math.PI):Math.sin((1-interactionPulse)*Math.PI)*Math.min(1,interactionPulse*2);
+sentinelRig?.update(walkTime,gaitWeight,reach);
 const working=armEquipped?mountedArm:originalArm;
 const tinkering=workshop.isOpen&&!paused?Math.sin(performance.now()*.009):0;
 originalArm.rotation.x=THREE.MathUtils.damp(originalArm.rotation.x,working===originalArm?(-reach*.9-tinkering*.3):0,11,dt);

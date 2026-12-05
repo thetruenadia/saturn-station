@@ -30,6 +30,7 @@ import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/js
 import {MeshoptDecoder} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js';
 import {createAccessProbe} from './access-probe.js?v=polish1';
 import {createMaintenanceUnit} from './mu1-model.js?v=extract1';
+import {installMU1Model} from './mu1-sentinel-rig.js?v=sentinel2';
 
 // Studio lighting, deliberately neutral: this page is for judging form and proportion, not mood.
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x15181a);
@@ -111,6 +112,7 @@ async function load(which){
   stage.add(model);current=model;
  }else if(which==='mu1'){
   const mu1=createMaintenanceUnit(helpers);
+  await installMU1Model({body:mu1.body,originalArm:mu1.originalArm,mountedArm:mu1.mountedArm,probe:mu1.doorAccessProbe});
   stage.add(mu1.robot);current=mu1.robot;
  }
  addInk(current);
