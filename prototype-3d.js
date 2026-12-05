@@ -759,8 +759,7 @@ const hintBox=document.createElement('aside');hintBox.id='hint-box';hintBox.hidd
 const hintButton=document.createElement('button');hintButton.id='hint-toggle';hintButton.textContent='?';hintButton.title='Controls (H)';document.querySelector('#viewport').append(hintButton);
 function toggleHint(){controlGuide.toggle()}
 hintButton.onclick=toggleHint;hintBox.querySelector('button').onclick=()=>hintBox.hidden=true;
-// L cycles the presentation look so they can be compared in place; Settings holds the same choice.
-window.addEventListener('keydown',e=>{if(e.key.toLowerCase()!=='l'||e.repeat||mainMenu?.active||observation?.active||settingsPanel.open||terminalOpen||devConsole.classList.contains('open'))return;const i=LOOKS.findIndex(l=>l.id===lookRenderer.look);lookRenderer.look=LOOKS[(i+1)%LOOKS.length].id;applySettings();persistSettings();notify('LOOK · '+LOOKS.find(l=>l.id===lookRenderer.look).name+' · L TO CYCLE')});
+// The presentation look is a settings choice only: no in-play key switches it.
 window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!observation?.active&&!opening?.active&&!paused&&!devConsole.classList.contains('open')&&!settingsPanel.open&&!mainMenu?.active&&!terminalOpen&&!workshop.isOpen&&!inventory.classList.contains('open'))toggleHint()});
 
 

@@ -19,6 +19,7 @@ export function createMakerOpening({scene,robot,leftLeaf,rightLeaf,viewport,onCo
  const skin=new THREE.MeshStandardMaterial({color:0xb89172,roughness:.9});
  const visorGlass=new THREE.MeshStandardMaterial({color:0x1d2a26,roughness:.3,metalness:.4});
  const plateWorn=new THREE.MeshStandardMaterial({color:0x8e8b7c,roughness:.88,metalness:.2});
+ const helmetPaint=new THREE.MeshStandardMaterial({color:0xcfc4a4,roughness:.93,metalness:.05});
  const hair=new THREE.MeshStandardMaterial({color:0x2a2420,roughness:.95});
  const idRed=new THREE.MeshStandardMaterial({color:0xb04a2c,roughness:.9});
  const maker=new THREE.Group();scene.add(maker);
@@ -41,8 +42,9 @@ export function createMakerOpening({scene,robot,leftLeaf,rightLeaf,viewport,onCo
  for(const x of [-.14,.14])box(torso,[.07,.09,.03],steel,[x,1.07,.17]);
  // Chest: a drum under the coat, with the coat itself slightly wider at the shoulders.
  drum(torso,.13,.15,.38,canvasGrey,[0,1.3,0]);
- pad(torso,[.44,.44,.32],coat,[0,1.3,0]);
- pad(torso,[.46,.13,.3],coat,[0,1.47,0]);
+ pad(torso,[.38,.44,.3],coat,[0,1.28,0]);
+ pad(torso,[.34,.12,.26],coat,[0,1.46,0]);
+ for(const x of [-1,1])pad(torso,[.14,.1,.24],coat,[x*.19,1.42,0],[0,0,x*.5]);
  // Draped shoulder: one side of the coat hangs heavier, as in the reference.
  pad(torso,[.13,.24,.22],coat,[.2,1.4,.01],[0,0,-.16]);
  pad(torso,[.12,.22,.22],coatShade,[-.21,1.38,.01],[0,0,.14]);
@@ -50,7 +52,7 @@ export function createMakerOpening({scene,robot,leftLeaf,rightLeaf,viewport,onCo
  // in the coat mended with a square of mismatched cloth.
  pad(torso,[.15,.15,.08],canvasGrey,[.12,1.22,.16]);
  box(torso,[.15,.025,.03],dark,[.12,1.29,.17]);
- pad(torso,[.13,.15,.09],plateWorn,[-.17,1.38,.13],[0,.28,0]);
+ pad(torso,[.13,.15,.09],canvasGrey,[-.17,1.38,.13],[0,.28,0]);
  for(const y of [-.04,.04])box(torso,[.11,.014,.014],steel,[-.17,1.38+y,.18],[0,.28,0]);
  box(torso,[.09,.09,.01],coatShade,[.16,1.4,.145],[0,0,.2]);
  box(torso,[.05,.03,.01],idRed,[-.2,1.47,.0],[0,0,.1]);
@@ -66,24 +68,21 @@ export function createMakerOpening({scene,robot,leftLeaf,rightLeaf,viewport,onCo
  pad(head,[.19,.07,.18],hair,[0,.11,.01]);
  box(head,[.15,.06,.04],hair,[0,.07,.085],[.25,0,0]);
  box(head,[.13,.08,.05],hair,[.02,.0,-.095],[-.2,0,.15]);
- // Oversized civilian helmet: a weathered dome on a riveted band, sitting low over the brow.
- // Its fittings are workshop parts, hinged and bolted on, not military furniture.
- const shellDome=new THREE.Mesh(new THREE.SphereGeometry(.2,20,16,0,Math.PI*2,0,Math.PI*.62),plate);
- shellDome.position.set(0,.09,-.01);shellDome.castShadow=true;head.add(shellDome);
- const band=new THREE.Mesh(new THREE.CylinderGeometry(.202,.206,.07,20,1,true),plateWorn);
- band.position.set(0,.1,-.01);band.castShadow=true;head.add(band);
- for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const rivet=new THREE.Mesh(new THREE.SphereGeometry(.014,6,5),steel);rivet.position.set(Math.sin(a)*.2,.1,-.01+Math.cos(a)*.2);head.add(rivet)}
- // Hand-painted identification number on the crown, as on her other repaired kit.
- box(head,[.07,.045,.01],idRed,[-.05,.17,.175],[-.35,0,.08]);
- // Padded ear cups on a hinged bracket, with a work lamp clamped to one of them.
- for(const x of [-.17,.17]){
-  drum(head,.07,.075,.055,canvasGrey,[x,.02,0],[0,0,Math.PI/2]);
-  box(head,[.02,.1,.02],steel,[x*1.05,.1,0],[0,0,x>0?-.25:.25]);
- }
- const lampBody=drum(head,.035,.04,.07,steel,[.2,.03,.05],[0,0,Math.PI/2]);
- drum(head,.032,.032,.012,visorGlass,[.245,.03,.05],[0,0,Math.PI/2]);
- // Cable from the back of the shell down to the belt box: exposed, taped, obviously repaired.
- hoseRun(head,[[-.14,.08,-.14],[-.22,-.06,-.1],[-.2,-.2,-.04]],.018);
+ // Her helmet is a worn painted workshop shell, cream like the coat, pushed back off the brow
+ // so her face is clear. It sits on a soft padded liner, not a rigid military frame.
+ const shellDome=new THREE.Mesh(new THREE.SphereGeometry(.185,20,16,0,Math.PI*2,0,Math.PI*.54),helmetPaint);
+ shellDome.position.set(0,.105,-.035);shellDome.rotation.x=-.18;shellDome.castShadow=true;head.add(shellDome);
+ const liner=new THREE.Mesh(new THREE.CylinderGeometry(.172,.178,.055,18,1,true),canvasGrey);
+ liner.position.set(0,.085,-.03);liner.castShadow=true;head.add(liner);
+ for(const i of [0,1,2,3,4,5]){const a=(i/6)*Math.PI*1.3-Math.PI*.15;const rivet=new THREE.Mesh(new THREE.SphereGeometry(.011,6,5),steel);rivet.position.set(Math.sin(a)*.175,.1,-.03+Math.cos(a)*.175);head.add(rivet)}
+ // Hand-painted number on the side, like the markings on the rest of her kit.
+ box(head,[.055,.035,.008],idRed,[-.14,.12,.04],[0,-1.2,.1]);
+ // Goggles pushed up onto the shell, and a soft strap under the chin.
+ const goggleBand=new THREE.Mesh(new THREE.TorusGeometry(.165,.018,8,20,Math.PI*1.1),dark);
+ goggleBand.position.set(0,.09,-.03);goggleBand.rotation.set(-.1,0,-Math.PI*.55);goggleBand.castShadow=true;head.add(goggleBand);
+ for(const x of [-.07,.07])drum(head,.045,.045,.03,visorGlass,[x,.17,.08],[Math.PI/2-.35,0,0]);
+ hoseRun(head,[[-.14,.02,.02],[-.12,-.09,.06],[-.02,-.13,.08]],.012);
+ hoseRun(head,[[.14,.02,.02],[.12,-.09,.06],[.02,-.13,.08]],.012);
  // Chin cradle, and the hoses that run from it to the chest regulator.
  drum(head,.055,.065,.07,steel,[0,-.1,.1],[.3,0,0]);
  hoseRun(head,[[.1,-.08,.08],[.17,-.14,.02],[.14,-.22,-.02]]);
@@ -92,8 +91,8 @@ export function createMakerOpening({scene,robot,leftLeaf,rightLeaf,viewport,onCo
  const arms=[],legs=[];
  for(const side of [-1,1]){
   // Shoulders sit just inside the coat; the arm hangs to mid-thigh.
-  const arm=new THREE.Group();arm.position.set(side*.27,1.42,0);torso.add(arm);
-  pad(arm,[.17,.17,.19],coat,[0,-.02,0]);
+  const arm=new THREE.Group();arm.position.set(side*.23,1.38,0);torso.add(arm);
+  pad(arm,[.15,.16,.17],coat,[0,-.02,0]);
   drum(arm,.085,.075,.34,coat,[0,-.2,0]);
   pad(arm,[.14,.1,.15],canvasGrey,[0,-.36,.01]);
   drum(arm,.07,.062,.26,canvasGrey,[0,-.5,.01]);
