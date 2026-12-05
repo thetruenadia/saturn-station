@@ -34,3 +34,12 @@ Replaced the temporary title/menu screen with the supplied “Saturn Station - D
 Start game opens the real demo and preserves previous records. Resume last save and Load save restore full game snapshots, bypassing the opening cinematic and preserving saved door state. Existing pre-menu progress appears as a local record. New runs use separate save slots; autosave and terminal Record Entry update the current slot. Save deletion requires explicit confirmation. Pause → Main Menu and the completion screen's Go to Menu open this same supplied design. Exit ends the session while retaining saved records; the browser tab can then be closed normally.
 
 Verified in the actual browser: desktop visual design, narrow 390×844 layout, new game, pause return, older save selection, Resume last save, credits and exit confirmation/session-ended view. All 29 local regression tests passed. Version 0.1 remains untouched.
+
+## 2026-12-05 — Maker model (external asset)
+
+`assets/models/maker.glb` is an AI-generated model supplied by the owner (Meshy, "Desert
+Maintenance Sentinel", 5 Dec 2026), matching the Maker character sheet in
+`Concept_Art/maker/`. The original 23.4 MB export is preserved outside the repo; the committed
+file is the same mesh optimised for the web with gltf-transform (join, weld, simplify at 0.002
+error, 1024px WebP textures, meshopt compression): 660 KB. It is a static T-pose mesh with no
+skeleton and no animations. Check licensing before public release.
