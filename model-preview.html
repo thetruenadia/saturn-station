@@ -16,6 +16,8 @@ button[aria-pressed=true]{background:#3a4440;border-color:#8ea08f}
   <button id="spin" aria-pressed="true">TURNTABLE</button>
   <button id="ink" aria-pressed="false">INK EDGES</button>
   <button id="grid" aria-pressed="true">GRID &amp; SCALE</button>
+  <button id="person" aria-pressed="true">PERSON (1.7 m)</button>
+  <select id="scale"><option value="1">SCALE 100%</option><option value="0.8">80%</option><option value="0.7">70%</option><option value="0.6">60%</option><option value="0.5">50%</option></select>
   <select id="view"><option value="free">FREE ORBIT</option><option value="front">FRONT</option><option value="side">SIDE</option><option value="three">THREE-QUARTER</option><option value="top">TOP</option></select>
   <small id="dims"></small>
 </div>
@@ -43,6 +45,19 @@ const fill=new THREE.DirectionalLight(0x9fb0ad,.7);fill.position.set(-6,3,-4);sc
 const floor=new THREE.Mesh(new THREE.CircleGeometry(6,48),new THREE.MeshStandardMaterial({color:0x23282a,roughness:1}));
 floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
 const grid=new THREE.GridHelper(12,24,0x55605c,0x343b39);grid.position.y=.002;scene.add(grid);
+// A plain 1.7 m mannequin: every model on this page is judged against a person, not by eye.
+const person=new THREE.Group();person.position.set(1.5,0,.9);scene.add(person);
+{
+ const flesh=new THREE.MeshStandardMaterial({color:0x7d8a84,roughness:.95});
+ const seg=(w,h,d,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),flesh);o.position.set(x,y,z);o.castShadow=true;person.add(o)};
+ seg(.42,.58,.24,0,1.22,0);          // chest, shoulders 0.42 m across
+ seg(.3,.22,.22,0,.86,0);            // hips
+ seg(.2,.24,.2,0,1.62,0);            // head
+ seg(.1,.12,.1,0,1.46,0);            // neck
+ for(const x of [-.26,.26])seg(.12,.62,.14,x,1.18,0);
+ for(const x of [-.1,.1])seg(.15,.78,.17,x,.44,0);
+ for(const x of [-.1,.1])seg(.16,.07,.26,x,.04,.05);
+}
 // A 1.8 m bar so proportions can be judged against a person rather than by eye.
 const bar=new THREE.Group();scene.add(bar);
 const barMat=new THREE.MeshStandardMaterial({color:0x6d7a6e,roughness:.9});
@@ -96,7 +111,9 @@ async function load(which){
   let figure=null,best=0;
   for(const c of host.children){if(c===stand)continue;let n=0;c.traverse(()=>n++);if(n>best){best=n;figure=c}}
   for(const child of [...host.children])if(child!==figure)host.remove(child);
-  figure.position.set(0,0,0);figure.rotation.set(0,0,0);
+  // Show her standing: the cutscene's first pose is a crouch, which is no use for judging form.
+  figure.traverse(o=>{if(!o.isMesh)o.rotation.set(0,0,0)});
+  figure.position.set(0,0,0);
   stage.add(figure);current=figure;
  }
  addInk(current);
@@ -117,6 +134,8 @@ const toggle=(id,fn)=>{const b=document.querySelector('#'+id);b.onclick=()=>{con
 toggle('spin',on=>spinning=on);
 toggle('ink',on=>inkMeshes.forEach(e=>e.visible=on));
 toggle('grid',on=>{grid.visible=on;bar.visible=on});
+toggle('person',on=>person.visible=on);
+document.querySelector('#scale').onchange=e=>{const k=Number(e.target.value);if(current){current.scale.setScalar(k);const b=new THREE.Box3().setFromObject(current),s2=b.getSize(new THREE.Vector3());document.querySelector('#dims').textContent=`W ${s2.x.toFixed(2)} m · H ${s2.y.toFixed(2)} m · D ${s2.z.toFixed(2)} m · ${Math.round(k*100)}%`}};
 document.querySelector('#model').onchange=e=>load(e.target.value);
 document.querySelector('#view').onchange=e=>{
  const v=e.target.value;if(v==='free')return;
