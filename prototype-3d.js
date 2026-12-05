@@ -4,7 +4,7 @@ import {installRoomStory} from './room-story.js?v=matte2';
 import {createObservationView} from './observation-view.js?v=window3';
 import {openingDirective,createControlGuide} from './opening-guidance.js?v=box2';
 import {createAccessProbe} from './access-probe.js?v=polish1';
-import {createMaintenanceUnit} from './mu1-model.js?v=extract1';
+import {createMaintenanceUnit,MU1_SCALE,MU1_EYE} from './mu1-model.js?v=scale1';
 import {SERVICE_POSITION} from './workshop-rules.js?v=polish1';
 import {createMainMenu} from './main-menu.js?v=pallas1';
 import {consumeLaunch} from './menu-saves.js?v=menu1';
@@ -287,7 +287,7 @@ const mu1=createMaintenanceUnit({THREE,box,cylinder,mat,wornPaint,createAccessPr
 scene.add(mu1.robot);
 const {robot,body,shell,legs,originalArm,originalJaws,originalFore,mountedArm,factoryFore,doorAccessProbe,opticLight}=mu1;
 const {bodyBox,cylX,rodBetween,beam,tube,label,hazardMark}=mu1.helpers;
-robot.position.set(-9,0,6);controls.target.set(-9,1.3,6);camera.position.set(3,16,18);controls.update();robot.rotation.y=Math.PI*.18;
+robot.position.set(-9,0,6);controls.target.set(-9,MU1_EYE,6);camera.position.set(3,16,18);controls.update();robot.rotation.y=Math.PI*.18;
 // Selective ink outlines: hard structural silhouettes, not a black wireframe on every triangle.
 const inkMaterial=new THREE.LineBasicMaterial({color:0x1c2928,transparent:true,opacity:.6,depthWrite:false});
 const inkMeshes=[];
@@ -516,7 +516,7 @@ if(k==='r'){resetCamera();return}if(k==='i'){openInventory();return}if(k==='c'){
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k in keys)keys[k]=false});
 window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));
 function triggerDeath(){if(godMode||deathScreen.classList.contains('open'))return;ended=true;Object.keys(keys).forEach(k=>keys[k]=false);deathScreen.classList.add('open');deathScreen.setAttribute('aria-hidden','false');task.textContent='UNIT POWER DEPLETED.';say('CRITICAL: UNIT POWER DEPLETED.');}
-function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;renderer.setSize(w,h,false);const aspect=w/h,view=8;camera.left=-view*aspect;camera.right=view*aspect;camera.top=view;camera.bottom=-view;camera.updateProjectionMatrix();firstPersonCamera.aspect=aspect;firstPersonCamera.updateProjectionMatrix();opening?.resize(w,h)}
+function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;renderer.setSize(w,h,false);const aspect=w/h,view=8*(.45+.55*MU1_SCALE);camera.left=-view*aspect;camera.right=view*aspect;camera.top=view;camera.bottom=-view;camera.updateProjectionMatrix();firstPersonCamera.aspect=aspect;firstPersonCamera.updateProjectionMatrix();opening?.resize(w,h)}
 window.addEventListener('resize',resize);resize();
 
 const roomCoach=document.createElement('aside');roomCoach.id='room-coach';roomCoach.hidden=true;viewport.append(roomCoach);
@@ -869,7 +869,7 @@ function moveRobot(dx,dz){
  if(canOccupy(robot.position.x,robot.position.z+dz)){robot.position.z+=dz;if(hallActive)robot.position.y=generatorHall.worldFloor(robot.position.x,robot.position.z,robot.position.y)}
 }
 function animate(){requestAnimationFrame(animate);const elapsed=clock.getDelta();const dt=Math.min(elapsed,.04);if(mainMenu?.active){observation?.update(0);return;}if(observation?.active){controls.enabled=false;observation.update(dt);renderer.render(scene,observation.approachCamera);return;}referenceAssets.update(paused||ended||workshop.isOpen?0:dt,powerOn,reducedMotion,!!pickup&&pickup.time>.53);if(opening?.active){controls.enabled=false;if(!paused)opening.update(elapsed);renderer.render(scene,opening.camera);return;}controls.enabled=!firstPerson&&!inventory.classList.contains('open')&&!workshop.isOpen&&!paused&&!devConsole.classList.contains('open')&&!terminalOpen;// Keep MU-1 in view instead of orbiting the empty centre of the expanded chamber.
-const desiredFocus=workshop.isOpen?new THREE.Vector3(-5.3,1.3,2.2):new THREE.Vector3(robot.position.x,robot.position.y+1.25,robot.position.z+(hallActive?-5:0));
+const desiredFocus=workshop.isOpen?new THREE.Vector3(-5.3,1.3,2.2):new THREE.Vector3(robot.position.x,robot.position.y+MU1_EYE,robot.position.z+(hallActive?-5:0));
 const followDelta=desiredFocus.sub(controls.target).multiplyScalar(1-Math.exp(-dt*4));
 controls.target.add(followDelta);camera.position.add(followDelta);
 controls.update();if(inventory.classList.contains('open')){renderInventoryPreview();renderItemInspection(dt)}if(!paused&&!ended&&!terminalOpen&&!inventory.classList.contains('open')&&!devConsole.classList.contains('open')){let mx=(keys.d?1:0)-(keys.a?1:0),mz=(keys.s?1:0)-(keys.w?1:0);if(firstPerson){const f=-mz,r=mx;mx=Math.sin(lookHeading)*f+Math.cos(lookHeading)*r;mz=Math.cos(lookHeading)*f-Math.sin(lookHeading)*r;}const len=Math.hypot(mx,mz);const wantsMove=len>0&&!pickup&&!workshop.isOpen;
@@ -907,7 +907,7 @@ body.rotation.x=THREE.MathUtils.damp(body.rotation.x,chassisPitch,7,dt);
 if(!paused&&!ended&&!workshop.isOpen&&!godMode&&charge>0){charge=Math.max(0,charge-dt*.1);updateCharge();if(charge===0){notify('POWER DEPLETED');triggerDeath()}}
 generatorHall?.update(dt,hallActive);
 if(doorOpening&&!doorOpen){const t=Math.min(1,(performance.now()-hatch.userData.openStarted)/1150);leftLeaf.position.x=-1.85*t;rightLeaf.position.x=1.85*t;if(t>=1){doorOpening=false;doorOpen=true;updateTerminalStatus();task.textContent='Exit door open. Terminal remains available.';notify('DOOR OPEN')}}
-if(firstPerson){firstPersonCamera.position.set(robot.position.x,robot.position.y+2.15,robot.position.z);firstPersonCamera.lookAt(robot.position.x+Math.sin(lookHeading)*Math.cos(lookPitch),robot.position.y+2.15+Math.sin(lookPitch),robot.position.z+Math.cos(lookHeading)*Math.cos(lookPitch));}
+if(firstPerson){firstPersonCamera.position.set(robot.position.x,robot.position.y+2.15*MU1_SCALE+.25,robot.position.z);firstPersonCamera.lookAt(robot.position.x+Math.sin(lookHeading)*Math.cos(lookPitch),robot.position.y+2.15+Math.sin(lookPitch),robot.position.z+Math.cos(lookHeading)*Math.cos(lookPitch));}
 doorAccessProbe.visible=workshop.hasProbe;workshop.update(dt);updateStationSystems(dt);renderer.render(scene,activeCamera());updateNearbyUI()}
 roomStory=installRoomStory({THREE,scene,interactables,referenceAssets,terminal,exchanger,box,cylinder,pipeBetween,label,notify,sound:playSound,onWindow:()=>observation.show()});
 observation=createObservationView({THREE,viewport,renderer,windowGlass:referenceAssets.windowGlass,sourceCamera:activeCamera,reducedMotion,sound:playSound,onOpen(){Object.keys(keys).forEach(k=>keys[k]=false);controlGuide.hide();roomStory.hide();document.body.classList.add('observing');if(humGain&&audio)humGain.gain.setTargetAtTime(0,audio.currentTime,.2)},onClose(){Object.keys(keys).forEach(k=>keys[k]=false);document.body.classList.remove('observing')}});

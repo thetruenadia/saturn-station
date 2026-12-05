@@ -4,8 +4,14 @@
 // horizontal elongated worn sage chassis, an offset single camera eye plus auxiliary sensor,
 // exposed pistons and cables, forward-swept angular legs with dual-pronged articulated feet,
 // chips and hazard marks. Front is +Z.
+// MU-1 is built at full size and then scaled: a small maintenance walker, chest height to a
+// person (1.62 m), in a station whose doors are 3.4 m. Changing this one number moves the
+// whole machine, its shadow and its gait together.
+export const MU1_SCALE=.5;
+// MU-1's optical sensor sits at about this height once scaled, which is what the camera follows.
+export const MU1_EYE=1.24*MU1_SCALE+.6;
 export function createMaintenanceUnit({THREE,box,cylinder,mat,wornPaint,createAccessProbe}){
-const robot=new THREE.Group();
+const robot=new THREE.Group();robot.scale.setScalar(MU1_SCALE);
 const body=new THREE.Group();robot.add(body);
  const sage=wornPaint(0x667865,61);
  const sageLight=new THREE.MeshStandardMaterial({color:0x82917a,roughness:.72,metalness:.18});
