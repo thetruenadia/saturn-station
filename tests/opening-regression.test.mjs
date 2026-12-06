@@ -46,3 +46,48 @@ test('fitting the claw swaps the left mount and leaves the factory arm alone',()
  assert.equal(c.originalArm.visible,true);
  assert.equal(c.clawArm.visible,false);
 });
+
+// Forcing the exit door with the fitted claw, through the shipped interact().
+// The dev console cannot teleport as far as the door, so this branch is covered
+// here rather than by a browser screenshot.
+import {CLAW_HANDLING} from '../workshop-rules.js';
+const THREE=await import(process.env.THREE_MODULE||'three');
+function doorSetup({clawFitted=true,charge=60,powerOn=true,hasProbe=false}={}){
+ const {c,e}=setup();
+ const hatch={userData:{name:'MAINTENANCE EXIT',x:11.4,z:-10.6}};
+ Object.assign(c,{hatch,interactables:[hatch],selected:hatch,pickup:false,ended:false,opening:null,
+  roomStory:{handle(){}},target:null,interactionPulse:0,charge,powerOn,doorOpen:false,doorOpening:false,
+  workshop:{hasProbe,hasCraftedProbe:false,clawFitted,isOpen:false},
+  robot:{position:{x:11.4,y:0,z:-10.6}},notes:[],
+  notify(m){c.notes.push(m)},updateCharge(){},enterGeneratorHall(){c.entered=true},
+  CLAW_HANDLING,THREE,
+  inventory:{classList:{contains(){return false}}}});
+ vm.runInContext(chunk('function interact()',"const nearbyPanel=document.querySelector('#nearby-panel')"),c);
+ c.nearest=()=>hatch;
+ return {c,e,hatch};
+}
+test('a fitted claw forces the door and is charged for the work',()=>{
+ const {c}=doorSetup({charge:60});
+ c.interact();
+ assert.equal(c.doorOpening,true);
+ assert.equal(c.charge,60-CLAW_HANDLING.forceCost,'the force costs charge, it is not free');
+ assert.match(c.notes.join(' '),/FORCING THE DOOR/);
+});
+test('the claw cannot force the door without the charge or the power',()=>{
+ const low=doorSetup({charge:CLAW_HANDLING.forceCost-1});
+ low.c.interact();
+ assert.equal(low.c.doorOpening,false,'refused in the logic, not by a greyed-out prompt');
+ assert.equal(low.c.charge,CLAW_HANDLING.forceCost-1,'and nothing is spent on a refusal');
+ assert.match(low.c.notes.join(' '),/INSUFFICIENT CHARGE/);
+ const dead=doorSetup({powerOn:false});
+ dead.c.interact();
+ assert.equal(dead.c.doorOpening,false);
+ assert.match(dead.c.notes.join(' '),/RESTORE POWER/);
+});
+test('without the claw the door still wants the Access Probe',()=>{
+ const {c}=doorSetup({clawFitted:false});
+ c.interact();
+ assert.equal(c.doorOpening,false);
+ assert.equal(c.charge,60,'the probe route spends no charge at the door');
+ assert.match(c.notes.join(' '),/ACCESS PROBE/);
+});

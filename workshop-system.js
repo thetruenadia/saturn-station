@@ -314,7 +314,11 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
    const text=document.createElement('span');text.className='workshop-item-label';const partName=document.createElement('strong');partName.textContent=catalogue[item.type].name+' ×'+stack.length;const partInfo=document.createElement('small');partInfo.textContent=catalogue[item.type].mass.toFixed(1)+' KG EACH';text.append(partName,partInfo);
    const grip=document.createElement('button');grip.type='button';grip.className='component-grip';grip.append(canvas,text);
    grip.onclick=()=>showPreview(item.type);
-   if(specUnlocked&&!probeCrafted&&recipe[item.type]&&(staged[item.type]||0)<Math.min(stack.length,recipe[item.type])){
+   // A part is grabbable when the station's current job wants it. The claw
+   // repair is a job of its own: it must not wait on the probe specification,
+   // which a player taking the claw route may never unlock.
+   const wanted=activeRecipe()[item.type],jobOpen=job==='claw'||(specUnlocked&&!probeCrafted);
+   if(jobOpen&&wanted&&(staged[item.type]||0)<Math.min(stack.length,wanted)){
     grip.dataset.component=item.type;
     grip.setAttribute('aria-label','Grab '+catalogue[item.type].name);
     grip.addEventListener('keydown',event=>{
@@ -437,12 +441,15 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
   if(!canFitClaw({items:inventory,repaired:clawRepaired,fitted:clawFitted,placed:mountPlaced,powered:isPowered(),atStation:atStation()}))return false;
   inventory.splice(inventory.findIndex(x=>x.type==='claw'),1);
   inventory.push({id:'standard-gripper',type:'gripper'});clawFitted=true;mountPlaced=false;
+  // The claw job is finished: the station goes back to the probe, so a tray for
+  // a repair that has already happened does not sit there asking for parts.
+  job='probe';staged={};
   notify('INDUSTRIAL CLAW FITTED · GRIPPER STOWED');sound('equip');updateUI();resetCraftView();save();return true;
  }
  function fitGripper(){
   if(!canFitGripper({items:inventory,fitted:clawFitted,placed:mountPlaced,powered:isPowered(),atStation:atStation()}))return false;
   inventory.splice(inventory.findIndex(x=>x.type==='gripper'),1);
-  inventory.push({id:'industrial-claw',type:'claw'});clawFitted=false;mountPlaced=false;
+  inventory.push({id:'industrial-claw',type:'claw'});clawFitted=false;mountPlaced=false;job='probe';staged={};
   notify('GRIPPER REFITTED · CLAW STOWED');sound('equip');updateUI();resetCraftView();save();return true;
  }
  function renderClawChoice(){
