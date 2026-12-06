@@ -1,5 +1,5 @@
 import {LOCKER_BANK,SPEC_OUTPUT} from './room-layout.js';
-import {PROBE_RECIPE,stackParts,recipeStatus,canFabricate,placeIngredient,trayComplete,CLAW_REPAIR,CLAW_STRIP_PARTS,canRepairClaw,canFitClaw,canFitGripper,consumeRepairParts,hasRepairParts} from './workshop-rules.js?v=claw2';
+import {PROBE_RECIPE,stackParts,recipeStatus,canFabricate,placeIngredient,trayComplete,CLAW_REPAIR,CLAW_STRIP_PARTS,canRepairClaw,canFitClaw,canFitGripper,consumeRepairParts,hasRepairParts} from './workshop-rules.js?v=claw3';
 // Workshop prototype: seeded salvage, lockers, loose pickups and physical specification recovery.
 export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,notify,sound,save,cellCount,setCellCount,onCraftProbe,onAccessCard,armModel,isPowered=()=>true,onService=()=>true,onServiceEnd=()=>{},stationModel,salvageModel}){
  const catalogue={
