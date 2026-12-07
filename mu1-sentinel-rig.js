@@ -1,16 +1,19 @@
 import * as THREE from 'three';
+import {hideLegacyMU1Geometry} from './mu1-model-replacement.js?v=sentinel3';
 import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 
 // The source mesh faces glTF +Z. Its exported skin is already floor-aligned.
-export async function installMU1Model({body,originalArm,mountedArm,probe}){
+export async function installMU1Model({robot,body,mountedArm,probe}){
+ if(!robot||!body)throw new Error('MU1 replacement requires the live robot and body roots');
  const {scene:model}=await new GLTFLoader().loadAsync(new URL('./assets/models/mu1-sentinel.glb',import.meta.url).href);
  const bones={};model.traverse(o=>{if(o.isBone)bones[o.name]=o;if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
  for(const name of ['chest','upperArm_L','upperArm_R','forearm_L','forearm_R','hand_L','thigh_L','thigh_R','shin_L','shin_R','foot_L','foot_R']){
   if(!bones[name])throw new Error('MU1 skin missing '+name);
  }
- // Keep the gameplay arm objects as attachment/controller handles. Retire only
- // their old geometry, leaving equipment state, pickup and save logic intact.
- body.traverse(o=>{if((o.isMesh||o.isLine)&&!isWithin(o,mountedArm)&&!isWithin(o,probe))o.visible=false;});
+ // Retire the complete procedural hierarchy. The old leg assemblies are direct
+ // children of robot, not body, so traversing body leaves them visible underneath the GLB.
+ // Preserve only the live equipment objects that are reattached to the imported skeleton.
+ hideLegacyMU1Geometry(robot,{preserve:[mountedArm,probe]});
  model.name='mu1-sentinel';body.add(model);
  model.updateMatrixWorld(true);
  const bodyRotation=body.getWorldQuaternion(new THREE.Quaternion());
