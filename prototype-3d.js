@@ -8,6 +8,7 @@ import {openingDirective,createControlGuide} from './opening-guidance.js?v=box2'
 import {createAccessProbe} from './access-probe.js?v=polish1';
 import {createMaintenanceUnit,MU1_SCALE,MU1_EYE} from './mu1-model.js?v=scale1';
 import {SERVICE_POSITION} from './workshop-rules.js?v=polish1';
+import {MU1_SLOTS,SLOT_STATES,slotsByRegion,slotStatus,slotAccepts,configurationSummary} from './mu1-slots.js?v=slots1';
 import {createMainMenu} from './main-menu.js?v=pallas1';
 import {consumeLaunch} from './menu-saves.js?v=menu1';
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -377,8 +378,7 @@ function updateInventory(){
  document.querySelector('#item-count').textContent=String(entries.length).padStart(2,'0')+' / 20';
  document.querySelector('#cell-hot').textContent=String(cellCount)+' ×';
  document.querySelector('#cell-hot').classList.toggle('filled',cellCount>0);
- document.querySelector('#arm-slot').textContent=armEquipped?'FACTORY MANIPULATOR':'EMPTY';
- document.querySelector('#arm-slot').nextElementSibling.textContent=armEquipped?'COMPONENT INSTALLED':'BODY PARTS REQUIRE SERVICE BAY';
+ renderSlotMap();
  document.querySelector('#arm-hot').innerHTML=armEquipped?itemIcon('arm'):'';
  document.querySelector('#cell-icon').innerHTML=cellCount>0?itemIcon('cell'):'';
  mountedArm.visible=hasArm&&armEquipped;previewMountedArm.visible=hasArm&&armEquipped;
@@ -396,7 +396,11 @@ function updateInventory(){
    const inspect=()=>{chooseInspection(entry.type);playSound('select')};
    slot.addEventListener('click',inspect);
    slot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inspect()}});
-   if(entry.draggable)slot.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain','lock-arm');e.dataTransfer.effectAllowed='move'});
+   if(entry.draggable){
+    slot.draggable=true;
+    slot.addEventListener('dragstart',e=>{dragComponentType=entry.type;e.dataTransfer.setData('text/plain',entry.type);e.dataTransfer.effectAllowed='move'});
+    slot.addEventListener('dragend',()=>{dragComponentType=null;document.querySelectorAll('.equip-slot.drag-over').forEach(el=>el.classList.remove('drag-over'))});
+   }
   }else{const number=document.createElement('small');number.textContent=String(i+1).padStart(2,'0');slot.append(number)}
   grid.append(slot);
  }
@@ -424,14 +428,74 @@ function endServicing(){
 }
 function openInventory(){if(opening?.active||pickup)return;controlGuide.hide();Object.keys(keys).forEach(k=>keys[k]=false);inventory.classList.add('open');inventory.setAttribute('aria-hidden','false');updateInventory();target=null}
 function closeInventory(){inventory.classList.remove('open');inventory.setAttribute('aria-hidden','true')}
-function equipArm(){notify('BODY PART REPLACEMENT REQUIRES A SERVICE BAY')}
-const armSlot=document.querySelector('[data-slot="arm"]');
-armSlot.tabIndex=0;armSlot.setAttribute('role','button');armSlot.setAttribute('aria-label','Robot manipulator mount · service bay required');
-armSlot.addEventListener('click',equipArm);
-armSlot.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();equipArm()}});
-armSlot.addEventListener('dragover',e=>{e.preventDefault();armSlot.classList.add('drag-over')});
-armSlot.addEventListener('dragleave',()=>armSlot.classList.remove('drag-over'));
-armSlot.addEventListener('drop',e=>{e.preventDefault();armSlot.classList.remove('drag-over');if(e.dataTransfer.getData('text/plain')==='lock-arm')equipArm()});
+// The slot map. Every component mount MU-1 has, drawn from mu1-slots.js rather
+// than from markup, so a system that installs something declares a fitting and
+// the screen follows. Fitting itself still happens at the maintenance station:
+// this screen reports the configuration and says where to change it.
+const slotHost=document.querySelector('#equipment-slots');
+// Labels for whatever is actually occupying a slot, keyed by component id.
+const SLOT_COMPONENTS={
+ arm:{label:'INDUSTRIAL MANIPULATOR',note:'RETROFIT · COMPONENT INSTALLED'},
+ probe:{label:'ACCESS PROBE / THIRD FINGER',note:'WRIST MODIFICATION · INSTALLED'},
+ claw:{label:'INDUSTRIAL CLAW',note:'HEAVY TOOL · COMPONENT INSTALLED'},
+};
+// What is fitted right now. Systems that install components add their id here;
+// the claw route's fitted claw belongs on mount.chest.left.
+function currentFittings(){
+ const fittings={};
+ if(hasArm&&armEquipped)fittings['mount.chest.right']='arm';
+ if(workshop.hasProbe)fittings['wrist.left']='probe';
+ return fittings;
+}
+function slotState(){return {fittings:currentFittings(),components:SLOT_COMPONENTS}}
+function slotRefusal(slot){
+ if(slot.status===SLOT_STATES.SEALED)return slot.reason||'THIS MOUNT IS NOT SERVICEABLE';
+ if(slot.status===SLOT_STATES.FITTED)return 'FITTED · REMOVAL REQUIRES A SERVICE BAY';
+ if(!slot.accepts?.length)return 'NO COMPONENT RECOVERED FOR THIS MOUNT';
+ return 'COMPONENT FITTING REQUIRES A SERVICE BAY';
+}
+function renderSlotMap(){
+ if(!slotHost)return;
+ const state=slotState();
+ const summary=configurationSummary(MU1_SLOTS,state);
+ const summaryEl=document.querySelector('#slot-summary');
+ if(summaryEl)summaryEl.textContent=summary.fitted+' FITTED · '+summary.open+' OPEN · '+summary.sealed+' SEALED';
+ slotHost.replaceChildren();
+ for(const {region,slots} of slotsByRegion(MU1_SLOTS)){
+  const group=document.createElement('div');group.className='slot-region'+(slots.length===1?' slot-region-compact':'');
+  const heading=document.createElement('small');heading.className='slot-region-label';heading.textContent=region;group.append(heading);
+  const row=document.createElement('div');row.className='slot-region-slots';group.append(row);
+  for(const raw of slots){
+   const slot=slotStatus(raw,state);
+   const card=document.createElement('div');
+   card.className='equip-slot slot-'+slot.status;
+   card.dataset.slot=slot.id;
+   if(slot.socket)card.dataset.socket=slot.socket;
+   const label=document.createElement('small');label.textContent=slot.label;
+   const detail=document.createElement('strong');detail.textContent=slot.detail;
+   const sub=document.createElement('span');sub.textContent=slot.sub||'';
+   card.append(label,detail,sub);
+   card.setAttribute('aria-label',slot.label+' · '+slot.detail+(slot.sub?' · '+slot.sub:''));
+   if(slot.status===SLOT_STATES.SEALED){card.setAttribute('aria-disabled','true');row.append(card);continue}
+   card.tabIndex=0;card.setAttribute('role','button');
+   const press=()=>notify(slotRefusal(slot));
+   card.addEventListener('click',press);
+   card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();press()}});
+   card.addEventListener('dragover',e=>{
+    const type=dragComponentType;
+    if(!type||!slotAccepts(raw,type)||slot.occupant)return;
+    e.preventDefault();card.classList.add('drag-over');
+   });
+   card.addEventListener('dragleave',()=>card.classList.remove('drag-over'));
+   card.addEventListener('drop',e=>{e.preventDefault();card.classList.remove('drag-over');press()});
+   row.append(card);
+  }
+  slotHost.append(group);
+ }
+}
+// The component type currently being dragged, so a mount only lights up for
+// something it can actually take.
+let dragComponentType=null;
 document.querySelector('#close-inventory').addEventListener('click',closeInventory);
 document.querySelector('#fullscreen').addEventListener('click',()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()});
 function removeObject(o){if(selected===o)selected=null;scene.remove(o);const i=interactables.indexOf(o);if(i>=0)interactables.splice(i,1)}
@@ -572,6 +636,22 @@ let itemType=null,itemYaw=.4,itemDragging=false,itemLastX=0;
 function ownsInspectionItem(type){
  return type==='probe'?workshop.hasCraftedProbe:type==='note'?hasNote:type==='arm'?hasArm:type==='cell'?cellCount>0:false;
 }
+// Centre a clone on the inspection turntable and scale it to a readable size.
+// The turntable spins about the host group's origin, so the model is nested in
+// a pivot and shifted inside it; shifting the model itself makes it orbit.
+const INSPECTION_FOCUS=new THREE.Vector3(0,.95,0);
+function frameInspection(model,span=1.9){
+ const pivot=new THREE.Group();
+ model.updateMatrixWorld(true);
+ const box=new THREE.Box3().setFromObject(model);
+ if(box.isEmpty()){pivot.add(model);return pivot}
+ const size=box.getSize(new THREE.Vector3()),centre=box.getCenter(new THREE.Vector3());
+ const scale=span/(Math.max(size.x,size.y,size.z)||1);
+ model.scale.multiplyScalar(scale);
+ model.position.sub(centre.multiplyScalar(scale));
+ pivot.add(model);pivot.position.copy(INSPECTION_FOCUS);
+ return pivot;
+}
 function chooseInspection(type){
  itemType=ownsInspectionItem(type)?type:null;itemYaw=.4;itemDragging=false;itemModel.clear();cardImage.hidden=itemType!=='note';itemHost.classList.toggle('card-selected',itemType==='note');
  document.querySelectorAll('[data-item]').forEach(slot=>{const active=slot.dataset.item===itemType;slot.classList.toggle('selected',active);slot.setAttribute('aria-pressed',String(active))});
@@ -582,7 +662,16 @@ function chooseInspection(type){
   document.querySelector('#inspection-specs').textContent='';
   return;
  }
- if(type==='probe'){const model=(workshop.hasProbe?originalArm:doorAccessProbe).clone(true);model.visible=true;const attachment=model.getObjectByName('door-access-probe');if(attachment)attachment.visible=true;model.position.set(.3,2,0);model.scale.setScalar(1.25);itemModel.add(model);document.querySelector('#inspection-title').textContent='ACCESS PROBE / THIRD FINGER';document.querySelector('#inspection-description').textContent=workshop.hasProbe?'Keyed contact finger installed on the original gripper.':'Fabricated probe in inventory. At the maintenance station, place it in the wrist slot and confirm installation.';document.querySelector('#inspection-specs').textContent=(workshop.hasProbe?'WRIST MODIFICATION · INSTALLED':'WRIST MODIFICATION · NOT INSTALLED');return;}
+ if(type==='probe'){const model=(workshop.hasProbe?originalArm:doorAccessProbe).clone(true);
+ // The Sentinel skin retired the procedural arm's geometry, so a clone of it
+ // arrives with every mesh hidden and the card renders empty once the probe is
+ // installed. Show the clone outright rather than only its root.
+ model.traverse(o=>{o.visible=true});
+ const attachment=model.getObjectByName('door-access-probe');if(attachment)attachment.visible=true;
+ // The two models are very different sizes — a bare probe, or the whole gripper
+ // with the probe on it — so frame whichever one this is rather than carrying
+ // one hand-tuned offset that only ever suited the smaller of them.
+ itemModel.add(frameInspection(model));document.querySelector('#inspection-title').textContent='ACCESS PROBE / THIRD FINGER';document.querySelector('#inspection-description').textContent=workshop.hasProbe?'Keyed contact finger installed on the original gripper.':'Fabricated probe in inventory. At the maintenance station, place it in the wrist slot and confirm installation.';document.querySelector('#inspection-specs').textContent=(workshop.hasProbe?'WRIST MODIFICATION · INSTALLED':'WRIST MODIFICATION · NOT INSTALLED');return;}
  if(type==='note'){const model=workshop.makePartModel(itemModel,'card',2.4);model.position.y=.7;document.querySelector('#inspection-title').textContent='WORKER ACCESS CARD';document.querySelector('#inspection-description').textContent='Mara Venn — station worker. Most of the badge has faded. The handwritten terminal password is ETNA.';document.querySelector('#inspection-specs').textContent='PERSONAL / ACCESS ITEM · RECOVERED FROM LOCKER 106';return;}
  const model=(type==='arm'?mountedArm:cell).clone(true);model.visible=true;
  if(type==='cell')model.rotation.x=0;
