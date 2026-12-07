@@ -16,6 +16,8 @@ jobs:
       - run: node --check workshop-system.js
       - run: node --check workshop-rules.js
       - run: node --check access-probe.js
+      - run: node --check mu1-sentinel-rig.js
+      - run: node --check mu1-model-replacement.js
       - run: node --check opening-guidance.js
       - run: node --check room-layout.js
       - run: node --check room-story.js
