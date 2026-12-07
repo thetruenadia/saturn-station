@@ -17,7 +17,7 @@ import {installReferenceAssets} from './reference-assets.js?v=window3';
 import { applyArtDirection } from './station-art.js?v=etna1';
 
 import {createMakerOpening} from './maker-opening.js?v=model1';
-import {createWorkshopSystem} from './workshop-system.js?v=box3';
+import {createWorkshopSystem} from './workshop-system.js?v=short1';
 import {createGeneratorHall} from './generator-hall.js?v=2';
 
 let opening,mainMenu,observation,roomStory,generatorHall;let hallActive=false,tutorialWalked=false,tutorialLooked=false;

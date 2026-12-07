@@ -10,3 +10,15 @@ export function placeIngredient(staged,items,type,recipe=PROBE_RECIPE){
  return count<recipe[type]&&count<owned?{...staged,[type]:count+1}:staged;
 }
 export function trayComplete(staged,recipe=PROBE_RECIPE){return Object.entries(recipe).every(([type,n])=>staged[type]===n)}
+
+// Why a part will not go into the tray. The station refuses silently otherwise,
+// and a player short of a second gear reads that as "it will not let me use two
+// of the same" rather than "you have not found the other one yet".
+export function stagingRefusal(staged,items,type,recipe=PROBE_RECIPE){
+ const required=recipe[type];
+ if(!required)return 'not-in-recipe';
+ const placed=staged[type]||0,owned=items.filter(i=>i.type===type).length;
+ if(placed>=required)return 'slot-full';
+ if(placed>=owned)return 'short';
+ return null;
+}

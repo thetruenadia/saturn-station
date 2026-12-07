@@ -1,5 +1,5 @@
 import {LOCKER_BANK,SPEC_OUTPUT} from './room-layout.js';
-import {PROBE_RECIPE,stackParts,recipeStatus,canFabricate,placeIngredient,trayComplete} from './workshop-rules.js?v=room2';
+import {PROBE_RECIPE,stackParts,recipeStatus,canFabricate,placeIngredient,trayComplete,stagingRefusal} from './workshop-rules.js?v=short1';
 // Workshop prototype: seeded salvage, lockers, loose pickups and physical specification recovery.
 export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,notify,sound,save,cellCount,setCellCount,onCraftProbe,onAccessCard,armModel,isPowered=()=>true,onService=()=>true,onServiceEnd=()=>{},stationModel,salvageModel}){
  const catalogue={
@@ -235,7 +235,17 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
   if(!onCraftProbe())return false;
   probeInstalled=true;installPlaced=false;notify('ACCESS PROBE INSTALLED · USE THE DOOR SOCKET');sound('equip');updateUI();resetCraftView();save();return true;
  }
- function loadPart(type){const next=placeIngredient(staged,inventory,type);if(next===staged){notify('NO MATCHING PART AVAILABLE OR SLOT FULL');return}staged=next;sound('select');updateUI()}
+ function loadPart(type){
+  const refusal=stagingRefusal(staged,inventory,type,recipe);
+  if(refusal){
+   const name=catalogue[type]?.name||'COMPONENT',required=recipe[type],owned=inventory.filter(i=>i.type===type).length;
+   notify(refusal==='not-in-recipe'?name+' IS NOT PART OF THIS SPECIFICATION'
+    :refusal==='slot-full'?name+' SLOT ALREADY FULL · '+required+' PLACED'
+    :'ONLY '+owned+' × '+name+' RECOVERED · THE SPECIFICATION NEEDS '+required);
+   sound('select');return;
+  }
+  staged=placeIngredient(staged,inventory,type,recipe);sound('select');updateUI();
+ }
  function releaseHold(){craftHolding=false;craftProgress=0;const bar=panel.querySelector('.workshop-hold i');if(bar)bar.style.width='0%'}
  let componentDrag=null,keyboardPart=null;
  const dragLabel=document.createElement('div');
@@ -297,7 +307,10 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
    const text=document.createElement('span');text.className='workshop-item-label';const partName=document.createElement('strong');partName.textContent=catalogue[item.type].name+' ×'+stack.length;const partInfo=document.createElement('small');partInfo.textContent=catalogue[item.type].mass.toFixed(1)+' KG EACH';text.append(partName,partInfo);
    const grip=document.createElement('button');grip.type='button';grip.className='component-grip';grip.append(canvas,text);
    grip.onclick=()=>showPreview(item.type);
-   if(specUnlocked&&!probeCrafted&&recipe[item.type]&&(staged[item.type]||0)<Math.min(stack.length,recipe[item.type])){
+   // Grabbable whenever the specification still wants one of these, even if the
+   // player does not hold enough: dropping it then says so, instead of the part
+   // quietly refusing to move.
+   if(specUnlocked&&!probeCrafted&&recipe[item.type]&&(staged[item.type]||0)<recipe[item.type]){
     grip.dataset.component=item.type;
     grip.setAttribute('aria-label','Grab '+catalogue[item.type].name);
     grip.addEventListener('keydown',event=>{
@@ -323,7 +336,7 @@ export function createWorkshopSystem({THREE,scene,robot,interactables,colliders,
   const name=document.createElement('strong');name.textContent='DOOR ACCESS PROBE';
   const detail=document.createElement('small');detail.textContent=specUnlocked?'RECOVERED SPECIFICATION · WRIST MODIFICATION':'UNKNOWN SPECIFICATION · TERMINAL ACCESS REQUIRED';
   const requirements=document.createElement('div');requirements.className='recipe-requirements';if(specUnlocked&&!probeCrafted)for(const r of recipeStatus(inventory)){const line=document.createElement('div');line.className='ingredient-slot '+((staged[r.type]||0)===r.required?'loaded':'');line.dataset.ingredient=r.type;
-   const label=document.createElement('span');label.className=r.missing?'parts-missing':'parts-owned';label.textContent=catalogue[r.type].name+' · OWN '+r.owned+' / NEED '+r.required+' · PLACED '+(staged[r.type]||0)+' / '+r.required;
+   const label=document.createElement('span');label.className=r.missing?'parts-missing':'parts-owned';label.textContent=catalogue[r.type].name+' · OWN '+r.owned+' / NEED '+r.required+' · PLACED '+(staged[r.type]||0)+' / '+r.required+(r.missing?' · SHORT BY '+r.missing:'');
    const remove=document.createElement('button');remove.textContent='REMOVE';remove.setAttribute('aria-label','Remove '+catalogue[r.type].name+' from fabrication box');remove.disabled=!(staged[r.type]>0);remove.onclick=()=>{staged={...staged,[r.type]:staged[r.type]-1};updateUI()};line.append(label,remove);requirements.append(line)}
   const status=document.createElement('small');status.className='craft-status '+(probeInstalled||craftAvailable()?'ready':'pending');status.textContent=probeInstalled?'INSTALLED ON STANDARD MANIPULATOR':probeCrafted?'IN INVENTORY · INSTALL SEPARATELY':craftAvailable()?'READY TO CRAFT · HOLD OR SELECT + ENTER':specUnlocked?(!isPowered()?'AUXILIARY POWER REQUIRED':'DRAG PARTS INTO THE FABRICATION BOX'):'SPEC LOCKED';
   const hold=document.createElement('span');hold.className='workshop-hold';const bar=document.createElement('i');hold.append(bar);
