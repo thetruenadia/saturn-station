@@ -1,4 +1,4 @@
-import {installMU1Model} from './mu1-sentinel-rig.js?v=sentinel2';
+import {installMU1Model} from './mu1-sentinel-rig.js?v=sentinel3';
 import {clone as cloneSkinned} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js';
 import {createBackgroundMusic} from './background-music.js?v=menu-music3';
 import {ROOM_LAYOUT,OBSERVATION_PORT} from './room-layout.js?v=window3';
@@ -544,7 +544,7 @@ robot.scale.setScalar(.84);
 let gaitVelocity=0;
 let gaitWeight=0;
 let sentinelRig=null;
-try{sentinelRig=await installMU1Model({body,originalArm,mountedArm,probe:doorAccessProbe});}
+try{sentinelRig=await installMU1Model({robot,body,mountedArm,probe:doorAccessProbe});}
 catch(error){console.error('MU-1 replacement could not load; using procedural unit.',error);}
 // Inventory preview: cloned idle model, independent of walking animation.
 const previewHost=document.querySelector('#unit-preview');
